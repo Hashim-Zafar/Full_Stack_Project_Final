@@ -1,3 +1,4 @@
+import { ProviderBusinessType, ProviderEmployeeStatus } from '../../../common/enums';
 export type StatusCounts = Record<string, number>;
 
 export interface MoneyTotals {
@@ -15,6 +16,21 @@ export interface ProviderAnalytics {
   settlements: MoneyTotals;
   averageRating: number | null;
   reviewCount: number;
+  businessType: ProviderBusinessType;
+  /** Accepted and not yet finished (ACCEPTED .. IN_PROGRESS), across the whole business. */
+  activeJobsCount: number;
+  employeeCount: number;
+  activeEmployeeCount: number;
+  /** Job counts per employee. Income is not split between employees. */
+  perEmployee: EmployeeJobStats[];
+}
+
+export interface EmployeeJobStats {
+  employeeId: string;
+  name: string;
+  status: ProviderEmployeeStatus;
+  activeJobs: number;
+  completedJobs: number;
 }
 
 export interface MonthlyTransactions extends MoneyTotals {

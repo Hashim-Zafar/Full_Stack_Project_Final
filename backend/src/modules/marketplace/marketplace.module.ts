@@ -9,11 +9,13 @@ import { DiscoveryModule } from '../discovery/discovery.module';
 import { RecommendationsModule } from '../recommendations/recommendations.module';
 import { AdminModule } from '../admin/admin.module';
 import { ProviderCapacityModule } from '../provider-capacity/provider-capacity.module';
+import { ProviderEmployeesModule } from '../provider-employees/provider-employees.module';
 
 @Global()
 @Module({
   imports: [
     ProviderCapacityModule,
+    ProviderEmployeesModule,
     AuditModule,
     UsersModule,
     AddressesModule,
