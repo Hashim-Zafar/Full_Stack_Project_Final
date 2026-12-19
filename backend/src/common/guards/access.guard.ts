@@ -28,15 +28,20 @@ export class AccessGuard implements CanActivate {
     const req = context
       .switchToHttp()
       .getRequest<{ headers: { authorization?: string }; user?: AuthenticatedUser }>();
-    const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
-    if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Bearer token required');
+    const parts = req.headers.authorization?.trim().split(/\s+/) ?? [];
+    const [scheme, token] = parts;
+    if (parts.length !== 2 || scheme?.toLowerCase() !== 'bearer' || !token)
+      throw new UnauthorizedException('Bearer token required');
     let identity: { sub: string };
     try {
       identity = await this.jwt.verifyAsync<{ sub: string }>(token);
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }
-    if (typeof identity.sub !== 'string' || !/^[0-9a-f-]{36}$/i.test(identity.sub))
+    if (
+      typeof identity.sub !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identity.sub)
+    )
       throw new UnauthorizedException();
     const user = await this.db.getRepository(User).findOneBy({ id: identity.sub });
     if (!user || user.accountStatus !== AccountStatus.ACTIVE)

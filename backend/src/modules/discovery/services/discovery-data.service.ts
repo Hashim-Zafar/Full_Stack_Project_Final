@@ -42,10 +42,9 @@ export class DiscoveryDataService {
         { term: '%' + query.search.trim() + '%' },
       );
     if (query.budget !== undefined)
-      qb.andWhere(
-        'offer.inspectionFee <= :budget AND (offer.minPrice IS NULL OR offer.minPrice <= :budget)',
-        { budget: query.budget },
-      );
+      qb.andWhere('CAST(offer.inspectionFee AS bigint) + COALESCE(offer.minPrice, 0) <= :budget', {
+        budget: query.budget,
+      });
     if (query.onlineOnly) qb.andWhere('provider.isOnline = true');
     return qb.getMany();
   }

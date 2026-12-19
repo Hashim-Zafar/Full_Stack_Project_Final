@@ -1,11 +1,19 @@
+import { Transform } from 'class-transformer';
 import { IsBoolean, IsString, IsUUID, Length, MaxLength, ValidateIf } from 'class-validator';
 
 export class CreateCategoryDto {
-  @IsString() @Length(2, 100) name!: string;
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(2, 100)
+  name!: string;
   @ValidateIf((_o, v) => v !== undefined) @IsString() @MaxLength(1000) description?: string;
 }
 export class UpdateCategoryDto {
-  @ValidateIf((_o, v) => v !== undefined) @IsString() @Length(2, 100) name?: string;
+  @ValidateIf((_o, v) => v !== undefined)
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(2, 100)
+  name?: string;
   @ValidateIf((_o, v) => v !== undefined) @IsString() @MaxLength(1000) description?: string;
   @ValidateIf((_o, v) => v !== undefined) @IsBoolean() isActive?: boolean;
 }

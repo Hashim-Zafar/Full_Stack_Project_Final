@@ -9,6 +9,7 @@ import { ProviderProfile, ProviderService, Service } from '../../../database/ent
 import { PageQuery } from '../../../common/dto/page.query';
 import { rethrowDatabaseConflict } from '../../../common/helpers/db-conflict';
 import { CreateProviderOfferingDto, UpdateProviderOfferingDto } from '../dto/provider-offering.dto';
+import { AuditService } from '../../audit/services/audit.service';
 import { ProviderProfileService } from './provider-profile.service';
 
 @Injectable()
@@ -16,6 +17,7 @@ export class ProviderOfferingsService {
   constructor(
     private readonly db: DataSource,
     private readonly profiles: ProviderProfileService,
+    private readonly audit: AuditService,
   ) {}
   async list(userId: string, query: PageQuery) {
     const profile = await this.profiles.getByUser(userId);
@@ -39,7 +41,18 @@ export class ProviderOfferingsService {
           .findOne({ where: { id: dto.serviceId }, relations: { category: true } });
         if (!service?.isActive || !service.category.isActive)
           throw new ConflictException('Active service required');
-        return manager.getRepository(ProviderService).save({ ...dto, providerId: profile.id });
+        const item = await manager
+          .getRepository(ProviderService)
+          .save({ ...dto, providerId: profile.id });
+        await this.audit.record(
+          userId,
+          'PROVIDER_OFFERING_CREATED',
+          'ProviderService',
+          item.id,
+          null,
+          manager,
+        );
+        return item;
       });
     } catch (error) {
       rethrowDatabaseConflict(error);
@@ -53,7 +66,16 @@ export class ProviderOfferingsService {
       if (!item) throw new NotFoundException('Offering not found');
       Object.assign(item, dto);
       this.validatePrice(item.minPrice, item.maxPrice);
-      return repo.save(item);
+      const saved = await repo.save(item);
+      await this.audit.record(
+        userId,
+        'PROVIDER_OFFERING_UPDATED',
+        'ProviderService',
+        id,
+        null,
+        manager,
+      );
+      return saved;
     });
   }
   async remove(userId: string, id: string) {
@@ -66,6 +88,14 @@ export class ProviderOfferingsService {
       if (!(await manager.getRepository(ProviderService).existsBy({ providerId: profile.id }))) {
         await manager.getRepository(ProviderProfile).update(profile.id, { isOnline: false });
       }
+      await this.audit.record(
+        userId,
+        'PROVIDER_OFFERING_REMOVED',
+        'ProviderService',
+        id,
+        null,
+        manager,
+      );
       return { deleted: true };
     });
   }

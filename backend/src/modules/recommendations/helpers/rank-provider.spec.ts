@@ -34,6 +34,23 @@ describe('provider recommendations', () => {
       rankProvider({ ...base, distanceKm: 8 }, { previousVisits: 0 }).matchScore,
     );
   });
+  it('does not let providers boost proximity by inflating service radius', () => {
+    expect(
+      rankProvider({ ...base, distanceKm: 1, serviceRadiusKm: 2 }, { previousVisits: 0 })
+        .matchScore,
+    ).toBeGreaterThan(
+      rankProvider({ ...base, distanceKm: 8, serviceRadiusKm: 100 }, { previousVisits: 0 })
+        .matchScore,
+    );
+  });
+  it('includes the inspection fee in budget fit', () => {
+    expect(
+      rankProvider(base, { budget: 150000, previousVisits: 0 }).features.affordability,
+    ).toEqual(0.7);
+    expect(
+      rankProvider(base, { budget: 200000, previousVisits: 0 }).features.affordability,
+    ).toEqual(1);
+  });
   it('rewards completion history and price fit', () => {
     expect(rankProvider(base, { budget: 200000, previousVisits: 3 }).matchScore).toBeGreaterThan(
       rankProvider(base, { budget: 110000, previousVisits: 0 }).matchScore,

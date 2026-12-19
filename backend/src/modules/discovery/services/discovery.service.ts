@@ -13,15 +13,19 @@ export class DiscoveryService {
   async candidates(query: DiscoveryQuery, providerId?: string): Promise<ProviderResult[]> {
     if ((query.latitude === undefined) !== (query.longitude === undefined))
       throw new BadRequestException('Latitude and longitude must be supplied together');
-    if (query.maxDistanceKm !== undefined && query.latitude === undefined)
-      throw new BadRequestException('Coordinates required for distance filter');
+    if (
+      (query.maxDistanceKm !== undefined || query.sort === ProviderSort.DISTANCE) &&
+      query.latitude === undefined
+    )
+      throw new BadRequestException('Coordinates required for distance filter or sort');
     if (query.requestType === RequestType.SCHEDULED && !query.scheduledAt)
       throw new BadRequestException('scheduledAt required for scheduled requests');
     if (query.requestType === RequestType.IMMEDIATE && query.scheduledAt)
       throw new BadRequestException('Immediate requests cannot have scheduledAt');
     const when = query.scheduledAt ? new Date(query.scheduledAt) : null;
     const now = new Date();
-    if (when && when <= now) throw new BadRequestException('scheduledAt must be in the future');
+    if (when && (!Number.isFinite(when.getTime()) || when <= now))
+      throw new BadRequestException('scheduledAt must be a valid future timestamp');
     const rows = await this.data.offerings(query, providerId);
     const ids = [...new Set(rows.map((r) => r.providerId))];
     const ratings = await this.data.ratings(ids);
@@ -94,7 +98,7 @@ export class DiscoveryService {
   async list(query: DiscoveryQuery) {
     const items = await this.candidates(query);
     const price = (p: ProviderResult) =>
-      Math.min(...p.offerings.map((o) => o.minPrice ?? o.inspectionFee));
+      Math.min(...p.offerings.map((o) => o.inspectionFee + (o.minPrice ?? 0)));
     items.sort((a, b) => {
       let delta = 0;
       if (query.sort === ProviderSort.DISTANCE)

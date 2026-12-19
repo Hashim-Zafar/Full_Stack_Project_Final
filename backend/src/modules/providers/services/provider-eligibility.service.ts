@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { DataSource, EntityManager } from 'typeorm';
 import { AccountStatus, VerificationStatus } from '../../../common/enums';
 import { ProviderAvailability, ProviderService } from '../../../database/entities';
+import { fitsWeeklyHours } from '../helpers/weekly-coverage';
 
 @Injectable()
 export class ProviderEligibilityService {
@@ -31,20 +32,16 @@ export class ProviderEligibilityService {
       if (!provider.isOnline) throw new ConflictException('Provider is offline');
       return;
     }
-    // Pakistan currently uses UTC+05:00 year-round.
-    const local = new Date(scheduledAt.getTime() + 5 * 60 * 60 * 1000);
-    const start = local.getUTCHours() * 60 + local.getUTCMinutes();
-    const minutes = (time: string) => Number(time.split(':')[0]) * 60 + Number(time.split(':')[1]);
-    const slots = await manager
-      .getRepository(ProviderAvailability)
-      .findBy({ providerId, dayOfWeek: local.getUTCDay() });
     if (
-      !slots.some(
-        (slot) =>
-          minutes(slot.startTime) <= start && minutes(slot.endTime) >= start + durationMinutes,
-      )
-    ) {
+      !Number.isFinite(scheduledAt.getTime()) ||
+      !Number.isInteger(durationMinutes) ||
+      durationMinutes < 15 ||
+      durationMinutes > 480
+    )
+      throw new ConflictException('Invalid scheduled time or duration');
+    // Caller performs the future-time and overlap checks in its request transaction.
+    const slots = await manager.getRepository(ProviderAvailability).findBy({ providerId });
+    if (!fitsWeeklyHours(slots, scheduledAt, durationMinutes))
       throw new ConflictException('Outside provider working hours');
-    }
   }
 }

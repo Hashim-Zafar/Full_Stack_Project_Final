@@ -1,4 +1,5 @@
 import { IsEmail, IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
 import { UserRole } from '../../common/enums';
 
 export class RegisterDto {
@@ -10,6 +11,7 @@ export class RegisterDto {
   @Length(8, 72)
   password!: string;
 
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @Length(2, 100)
   name!: string;

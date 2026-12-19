@@ -5,8 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { ProviderProfile, ProviderService } from '../../../database/entities';
-import { VerificationStatus } from '../../../common/enums';
+import { ProviderProfile, ProviderService, User } from '../../../database/entities';
+import { AccountStatus, VerificationStatus } from '../../../common/enums';
 import { AuditService } from '../../audit/services/audit.service';
 import { UpdateProviderProfileDto } from '../dto/provider-profile.dto';
 
@@ -22,9 +22,16 @@ export class ProviderProfileService {
       ...(lock ? { lock: { mode: 'pessimistic_write' as const } } : {}),
     });
     if (!profile) throw new NotFoundException('Provider profile not found');
+    if (lock) {
+      const user = await manager.getRepository(User).findOneBy({ id: userId });
+      if (user?.accountStatus !== AccountStatus.ACTIVE)
+        throw new ConflictException('Provider account unavailable');
+    }
     return profile;
   }
   async update(userId: string, dto: UpdateProviderProfileDto) {
+    if ((dto.latitude === undefined) !== (dto.longitude === undefined))
+      throw new BadRequestException('Latitude and longitude must be provided together');
     return this.db.transaction(async (manager) => {
       const profile = await this.getByUser(userId, manager, true);
       Object.assign(profile, dto);

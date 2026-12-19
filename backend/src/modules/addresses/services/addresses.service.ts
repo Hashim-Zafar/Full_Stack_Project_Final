@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Address } from '../../../database/entities';
 import { PageQuery } from '../../../common/dto/page.query';
@@ -22,10 +22,17 @@ export class AddressesService {
     return this.db.getRepository(Address).save({ ...dto, customerId });
   }
   async update(customerId: string, id: string, dto: UpdateAddressDto) {
-    const repo = this.db.getRepository(Address);
-    const item = await repo.findOneBy({ id, customerId });
-    if (!item) throw new NotFoundException('Address not found');
-    return repo.save(Object.assign(item, dto));
+    if ((dto.latitude === undefined) !== (dto.longitude === undefined))
+      throw new BadRequestException('Latitude and longitude must be updated together');
+    return this.db.transaction(async (manager) => {
+      const repo = manager.getRepository(Address);
+      const item = await repo.findOne({
+        where: { id, customerId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!item) throw new NotFoundException('Address not found');
+      return repo.save(Object.assign(item, dto));
+    });
   }
   async remove(customerId: string, id: string) {
     try {

@@ -67,7 +67,7 @@ export class CatalogService {
     try {
       return await this.db.transaction(async (manager) => {
         const repo = manager.getRepository(ServiceCategory);
-        const item = await repo.findOneBy({ id });
+        const item = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
         if (!item) throw new NotFoundException('Category not found');
         await repo.save(Object.assign(item, dto));
         await this.audit.record(
@@ -103,7 +103,7 @@ export class CatalogService {
     try {
       return await this.db.transaction(async (manager) => {
         const repo = manager.getRepository(Service);
-        const item = await repo.findOneBy({ id });
+        const item = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
         if (!item) throw new NotFoundException('Service not found');
         if (dto.categoryId || dto.isActive === true) {
           const category = await manager

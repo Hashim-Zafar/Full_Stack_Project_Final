@@ -2,12 +2,19 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import {
   AccountStatus,
+  City,
   PaymentStatus,
   RequestStatus,
   UserRole,
   VerificationStatus,
 } from '../../../common/enums';
-import { Payment, ProviderProfile, ServiceRequest, User } from '../../../database/entities';
+import {
+  Payment,
+  ProviderProfile,
+  ProviderService,
+  ServiceRequest,
+  User,
+} from '../../../database/entities';
 
 @Injectable()
 export class AdminDashboardService {
@@ -27,6 +34,8 @@ export class AdminDashboardService {
       financial,
       popular,
       monthly,
+      cityRows,
+      responseTime,
     ] = await Promise.all([
       users.countBy({ role: UserRole.CUSTOMER, accountStatus: AccountStatus.ACTIVE }),
       users.countBy({ role: UserRole.PROVIDER, accountStatus: AccountStatus.ACTIVE }),
@@ -35,11 +44,18 @@ export class AdminDashboardService {
         user: { accountStatus: AccountStatus.ACTIVE },
       }),
       providers.countBy({ verificationStatus: VerificationStatus.PENDING }),
-      providers.countBy({
-        isOnline: true,
-        verificationStatus: VerificationStatus.APPROVED,
-        user: { accountStatus: AccountStatus.ACTIVE },
-      }),
+      providers
+        .createQueryBuilder('provider')
+        .innerJoin('provider.user', 'account')
+        .innerJoin(ProviderService, 'offer', 'offer.providerId = provider.id')
+        .innerJoin('offer.service', 'service')
+        .innerJoin('service.category', 'category')
+        .where(
+          'provider.isOnline = true AND provider.verificationStatus = :approved AND account.accountStatus = :active',
+          { approved: VerificationStatus.APPROVED, active: AccountStatus.ACTIVE },
+        )
+        .andWhere('service.isActive = true AND category.isActive = true')
+        .getCount(),
       requests
         .createQueryBuilder('r')
         .select('r.status', 'status')
@@ -74,18 +90,50 @@ export class AdminDashboardService {
         .orderBy('1', 'DESC')
         .limit(12)
         .getRawMany<{ month: string; commission: string; gross: string }>(),
+      requests
+        .createQueryBuilder('r')
+        .select('r.city', 'city')
+        .addSelect('COUNT(*)', 'count')
+        .groupBy('r.city')
+        .getRawMany<{ city: City; count: string }>(),
+      // Only accepted requests with actual transition history count toward the response-time metric.
+      this.db.query<{ average: string | null }[]>(
+        `
+        SELECT AVG(EXTRACT(EPOCH FROM (accepted.first_accepted - r.created_at))/60) AS average
+        FROM service_requests r
+        JOIN (SELECT request_id, MIN(created_at) AS first_accepted
+              FROM request_status_history WHERE new_status = $1 GROUP BY request_id) accepted
+          ON accepted.request_id = r.id
+        WHERE accepted.first_accepted >= r.created_at
+      `,
+        [RequestStatus.ACCEPTED],
+      ),
     ]);
     const requestCounts = Object.fromEntries(
       Object.values(RequestStatus).map((status) => [status, 0]),
     );
     for (const row of requestRows) requestCounts[row.status] = Number(row.count);
+    const totalRequests = Object.values(requestCounts).reduce((a, b) => a + b, 0);
+    const cityDemand = Object.fromEntries(Object.values(City).map((city) => [city, 0]));
+    for (const row of cityRows) cityDemand[row.city] = Number(row.count);
+    const average = responseTime[0]?.average;
     return {
       customers,
       providerAccounts,
       approvedProviders: approved,
       pendingProviders: pending,
       onlineProviders: online,
-      totalRequests: Object.values(requestCounts).reduce((a, b) => a + b, 0),
+      totalRequests,
+      cityDemand,
+      averageResponseMinutes: average == null ? null : Number(Number(average).toFixed(2)),
+      completionRate:
+        totalRequests === 0
+          ? null
+          : Number(
+              (((requestCounts.COMPLETED + requestCounts.SETTLED) / totalRequests) * 100).toFixed(
+                2,
+              ),
+            ),
       requestCounts,
       settledGross: Number(financial?.gross ?? 0),
       commission: Number(financial?.commission ?? 0),

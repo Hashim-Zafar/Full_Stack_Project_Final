@@ -14,7 +14,12 @@ import dataSource from '../data-source';
 
 async function seed() {
   const password = process.env.DEMO_SEED_PASSWORD;
-  if (!password || password.length < 8 || Buffer.byteLength(password) > 72) {
+  if (
+    !password ||
+    password === 'replace-with-local-demo-password' ||
+    password.length < 8 ||
+    Buffer.byteLength(password) > 72
+  ) {
     throw new Error('Set DEMO_SEED_PASSWORD (8–72 bytes) in your local .env');
   }
   const passwordHash = await bcrypt.hash(password, 12);

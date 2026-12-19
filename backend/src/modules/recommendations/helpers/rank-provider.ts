@@ -5,10 +5,7 @@ export interface RankingPreferences {
   previousVisits: number;
 }
 export function rankProvider(provider: ProviderResult, prefs: RankingPreferences) {
-  const proximity =
-    provider.distanceKm === null
-      ? 0.5
-      : Math.max(0, 1 - provider.distanceKm / provider.serviceRadiusKm);
+  const proximity = provider.distanceKm === null ? 0.5 : 1 / (1 + provider.distanceKm / 5);
   // Bayesian smoothing prevents one review from dominating established ratings.
   const quality =
     ((provider.rating ?? 3.5) * provider.reviewCount + 3.5 * 5) / (provider.reviewCount + 5) / 5;
@@ -19,8 +16,8 @@ export function rankProvider(provider: ProviderResult, prefs: RankingPreferences
       : Math.max(
           ...provider.offerings.map((o) => {
             if (o.minPrice === null && o.maxPrice === null) return 0.5;
-            if (o.maxPrice !== null && o.maxPrice <= budget) return 1;
-            if (o.minPrice !== null && o.minPrice <= budget) return 0.7;
+            if (o.maxPrice !== null && o.inspectionFee + o.maxPrice <= budget) return 1;
+            if (o.minPrice !== null && o.inspectionFee + o.minPrice <= budget) return 0.7;
             return 0.3;
           }),
         );

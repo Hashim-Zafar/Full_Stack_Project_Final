@@ -12,6 +12,7 @@ import {
   IsUUID,
   Max,
   MaxLength,
+  Matches,
   Min,
 } from 'class-validator';
 import { PageQuery } from '../../../common/dto/page.query';
@@ -38,7 +39,12 @@ export class DiscoveryQuery extends PageQuery {
   @IsBoolean()
   onlineOnly?: boolean;
   @IsOptional() @IsEnum(RequestType) requestType?: RequestType;
-  @IsOptional() @IsISO8601({ strict: true }) scheduledAt?: string;
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Matches(/T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$/i, {
+    message: 'scheduledAt requires an explicit timezone',
+  })
+  scheduledAt?: string;
   @Type(() => Number) @IsInt() @Min(15) @Max(480) durationMinutes = 60;
   @IsEnum(ProviderSort) sort = ProviderSort.RECOMMENDED;
 }

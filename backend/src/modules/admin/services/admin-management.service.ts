@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { AccountStatus, UserRole, VerificationStatus } from '../../../common/enums';
 import { ProviderDocument, ProviderProfile, User } from '../../../database/entities';
 import { AuditService } from '../../audit/services/audit.service';
@@ -52,7 +52,13 @@ export class AdminManagementService {
       if (!provider) throw new NotFoundException('Provider not found');
       const docs = manager.getRepository(ProviderDocument);
       if (dto.verificationStatus === VerificationStatus.APPROVED) {
-        const count = await docs.countBy({ providerId: id });
+        const account = await manager.getRepository(User).findOneBy({ id: provider.userId });
+        if (account?.accountStatus !== AccountStatus.ACTIVE)
+          throw new ConflictException('Provider account is suspended');
+        const count = await docs.countBy({
+          providerId: id,
+          verificationStatus: In([VerificationStatus.PENDING, VerificationStatus.APPROVED]),
+        });
         if (!count)
           throw new ConflictException('A demonstration document is required for approval');
         if (!provider.city || provider.latitude === null || provider.longitude === null)
@@ -67,7 +73,13 @@ export class AdminManagementService {
         [VerificationStatus.APPROVED, VerificationStatus.REJECTED].includes(dto.verificationStatus)
       ) {
         await docs.update(
-          { providerId: id, verificationStatus: VerificationStatus.PENDING },
+          {
+            providerId: id,
+            verificationStatus:
+              dto.verificationStatus === VerificationStatus.REJECTED
+                ? In([VerificationStatus.PENDING, VerificationStatus.APPROVED])
+                : VerificationStatus.PENDING,
+          },
           { verificationStatus: dto.verificationStatus },
         );
       }
@@ -87,6 +99,13 @@ export class AdminManagementService {
       throw new BadRequestException('A suspension reason is required');
     return this.db.transaction(async (manager) => {
       const repo = manager.getRepository(User);
+      // Provider mutations lock profile first, then touch user FKs. Match that ordering.
+      const existing = await repo.findOneBy({ id });
+      if (!existing) throw new NotFoundException('User not found');
+      if (existing.role === UserRole.PROVIDER)
+        await manager
+          .getRepository(ProviderProfile)
+          .findOne({ where: { userId: id }, lock: { mode: 'pessimistic_write' } });
       const user = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
       if (!user) throw new NotFoundException('User not found');
       if (user.role === UserRole.ADMIN)

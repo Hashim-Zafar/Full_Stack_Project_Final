@@ -23,6 +23,8 @@ export class ProviderDocumentsService {
         if (profile.verificationStatus === VerificationStatus.SUSPENDED)
           throw new ConflictException('Suspended provider cannot submit documents');
         const repo = manager.getRepository(ProviderDocument);
+        if ((await repo.countBy({ providerId: profile.id })) >= 10)
+          throw new ConflictException('Demo document limit reached (10 per provider)');
         const doc = await repo.save({
           providerId: profile.id,
           documentType,
@@ -52,7 +54,8 @@ export class ProviderDocumentsService {
   async list(user: AuthenticatedUser, providerId?: string) {
     const id =
       user.role === UserRole.ADMIN ? providerId : (await this.profiles.getByUser(user.id)).id;
-    if (!id) throw new NotFoundException('Provider not found');
+    if (!id || !(await this.db.getRepository(ProviderProfile).existsBy({ id })))
+      throw new NotFoundException('Provider not found');
     const docs = await this.db
       .getRepository(ProviderDocument)
       .find({ where: { providerId: id }, order: { createdAt: 'DESC' } });

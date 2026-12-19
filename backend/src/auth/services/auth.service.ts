@@ -51,6 +51,9 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
+    // bcrypt silently truncates passwords after 72 bytes.
+    if (Buffer.byteLength(dto.password) > 72)
+      throw new UnauthorizedException('Invalid credentials');
     const user = await this.db
       .getRepository(User)
       .createQueryBuilder('user')

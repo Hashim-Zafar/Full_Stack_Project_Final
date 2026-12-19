@@ -12,9 +12,19 @@ import { AuthService } from './services/auth.service';
       useFactory: () => {
         const secret = process.env.JWT_SECRET;
         const expiresIn = Number(process.env.JWT_TTL_SECONDS ?? 86400);
-        if (!secret || secret.length < 32 || !Number.isSafeInteger(expiresIn) || expiresIn <= 0)
+        if (
+          !secret ||
+          secret.length < 32 ||
+          secret === 'replace-this-with-a-long-random-local-secret' ||
+          !Number.isSafeInteger(expiresIn) ||
+          expiresIn <= 0
+        )
           throw new Error('Configure JWT_SECRET (32+ characters) and valid JWT_TTL_SECONDS');
-        return { secret, signOptions: { expiresIn } };
+        return {
+          secret,
+          signOptions: { expiresIn, algorithm: 'HS256' as const },
+          verifyOptions: { algorithms: ['HS256' as const] },
+        };
       },
     }),
   ],
