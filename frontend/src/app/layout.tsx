@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { Bell, LogOut } from "lucide-react";
 import { useAuth } from "../features/auth/auth-context";
+import { homeFor } from "./role-routes";
 export function Layout() {
   const { user, logout } = useAuth();
   return (
@@ -11,7 +12,11 @@ export function Layout() {
             <span className="brand-mark">H</span> haazir
           </Link>
           <nav>
-            <NavLink to="/discover">Find services</NavLink>
+            {!user || user.role === "CUSTOMER" ? (
+              <NavLink to="/discover">Find services</NavLink>
+            ) : (
+              <NavLink to={homeFor(user.role)}>Dashboard</NavLink>
+            )}
             {user?.role === "CUSTOMER" && (
               <NavLink to="/bookings">My bookings</NavLink>
             )}

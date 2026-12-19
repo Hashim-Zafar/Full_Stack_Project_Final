@@ -11,6 +11,7 @@ import {
   Empty,
   Pagination,
 } from "../../components/ui";
+import { requestFor } from "../../app/role-routes";
 import { date } from "../../utils/format";
 export function NotificationsPage() {
   const [unread, setUnread] = useState(false),
@@ -63,8 +64,10 @@ export function NotificationsPage() {
                   <p className="muted">{date(n.createdAt)}</p>
                 </div>
                 <div className="row wrap">
-                  {n.requestId && user?.role === "CUSTOMER" && (
-                    <Link to={"/bookings/" + n.requestId}>View booking</Link>
+                  {n.requestId && user && (
+                    <Link to={requestFor(user.role, n.requestId)}>
+                      View booking
+                    </Link>
                   )}
                   {!n.readAt && (
                     <button

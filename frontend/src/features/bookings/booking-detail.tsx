@@ -2,7 +2,13 @@ import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useResource } from "../../api/use-resource";
 import { api, errorText, ApiError } from "../../api/client";
-import type { Booking, Quotation, Dispute, Payment } from "../../types/api";
+import type {
+  Booking,
+  Quotation,
+  Dispute,
+  Payment,
+  Role,
+} from "../../types/api";
 import { Card, ErrorBox, Loading, StatusBadge } from "../../components/ui";
 import { date, label } from "../../utils/format";
 import { QuotationCard } from "./quotation-card";
@@ -43,7 +49,9 @@ function PaymentPanel({
     />
   );
 }
-export function BookingDetail() {
+import { JobActions } from "../provider/job-actions";
+import { PortalBookingSummary } from "./portal-booking-summary";
+export function BookingDetail({ role = "CUSTOMER" }: { role?: Role }) {
   const { id } = useParams(),
     loc = useLocation(),
     path = "/requests/" + id;
@@ -88,9 +96,26 @@ export function BookingDetail() {
     );
   const closed = ["CANCELLED", "REJECTED", "EXPIRED"].includes(b.status);
   return (
-    <main className="container stack">
+    <main
+      className={role === "CUSTOMER" ? "container stack" : "portal-page stack"}
+    >
       <div className="row spread">
-        <Link to="/bookings">← My bookings</Link>
+        <Link
+          to={
+            role === "CUSTOMER"
+              ? "/bookings"
+              : role === "PROVIDER"
+                ? "/provider/jobs"
+                : "/admin/bookings"
+          }
+        >
+          ←{" "}
+          {role === "CUSTOMER"
+            ? "My bookings"
+            : role === "PROVIDER"
+              ? "My jobs"
+              : "All bookings"}
+        </Link>
         <button className="btn ghost" onClick={refresh}>
           Refresh status
         </button>
@@ -158,7 +183,7 @@ export function BookingDetail() {
                 quote={q}
                 busy={busy}
                 decision={
-                  b.status === "QUOTATION_PENDING"
+                  role === "CUSTOMER" && b.status === "QUOTATION_PENDING"
                     ? (qid, action) => {
                         if (
                           window.confirm(
@@ -186,18 +211,41 @@ export function BookingDetail() {
               </p>
             </Card>
           )}
-          <Messages id={id!} closed={closed} />
-          <Attachments id={id!} closed={closed} />
+          <Messages id={id!} closed={closed || role === "ADMIN"} />
+          <Attachments
+            id={id!}
+            closed={closed || role === "ADMIN"}
+            provider={role === "PROVIDER"}
+          />
         </div>
-        <PaymentPanel
-          id={id!}
-          booking={b}
-          quotes={quotes.data || []}
-          disputes={disputes.data || []}
-          act={(suffix, body) => execute(path + suffix, body)}
-          busy={busy}
-          error={error}
-        />
+        {role === "CUSTOMER" ? (
+          <PaymentPanel
+            id={id!}
+            booking={b}
+            quotes={quotes.data || []}
+            disputes={disputes.data || []}
+            act={(suffix, body) => execute(path + suffix, body)}
+            busy={busy}
+            error={error}
+          />
+        ) : (
+          <div className="stack">
+            {role === "PROVIDER" && (
+              <JobActions
+                booking={b}
+                quotes={quotes.data || []}
+                disputes={disputes.data || []}
+                refresh={refresh}
+              />
+            )}
+            <PortalBookingSummary
+              booking={b}
+              disputes={disputes.data || []}
+              role={role}
+              refresh={refresh}
+            />
+          </div>
+        )}
       </div>
     </main>
   );

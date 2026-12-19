@@ -1,7 +1,9 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../features/auth/auth-context";
-import { Loading, Empty } from "../components/ui";
-export function AuthGuard({ customer = false }: { customer?: boolean }) {
+import { Loading } from "../components/ui";
+import type { Role } from "../types/api";
+import { homeFor } from "./role-routes";
+export function AuthGuard({ role }: { role?: Role }) {
   const { user, loading } = useAuth(),
     loc = useLocation();
   if (loading)
@@ -18,13 +20,7 @@ export function AuthGuard({ customer = false }: { customer?: boolean }) {
         state={{ from: loc.pathname + loc.search }}
       />
     );
-  if (customer && user.role !== "CUSTOMER")
-    return (
-      <main>
-        <Empty title="Customer access required">
-          Provider and admin portals are not implemented in this phase.
-        </Empty>
-      </main>
-    );
+  if (role && user.role !== role)
+    return <Navigate to={homeFor(user.role)} replace />;
   return <Outlet />;
 }

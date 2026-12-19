@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api, errorText } from "../../api/client";
 import type { Session } from "../../types/api";
 import { useAuth } from "./auth-context";
+import { homeFor } from "../../app/role-routes";
 import { Card, ErrorBox } from "../../components/ui";
 export function AuthPage({ register = false }: { register?: boolean }) {
   const { signIn } = useAuth(),
@@ -25,12 +26,16 @@ export function AuthPage({ register = false }: { register?: boolean }) {
       );
       signIn(session);
       const next = location.state?.from;
-      if (session.user.role === "CUSTOMER")
-        navigate(
-          typeof next === "string" && next.startsWith("/") ? next : "/discover",
-          { replace: true },
-        );
-      else navigate("/account", { replace: true });
+      const validNext =
+        typeof next === "string" &&
+        next.startsWith("/") &&
+        !next.startsWith("//");
+      navigate(
+        session.user.role === "CUSTOMER" && validNext
+          ? next
+          : homeFor(session.user.role),
+        { replace: true },
+      );
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -59,7 +64,15 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               </label>
               <label>
                 Account type
-                <select name="role">
+                <select
+                  name="role"
+                  defaultValue={
+                    new URLSearchParams(location.search).get("role") ===
+                    "PROVIDER"
+                      ? "PROVIDER"
+                      : "CUSTOMER"
+                  }
+                >
                   <option value="CUSTOMER">Customer</option>
                   <option value="PROVIDER">Service provider</option>
                 </select>

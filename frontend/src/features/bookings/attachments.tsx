@@ -3,13 +3,22 @@ import { request, errorText } from "../../api/client";
 import { useResource } from "../../api/use-resource";
 import { Card, ErrorBox, Loading } from "../../components/ui";
 import type { Attachment } from "../../types/api";
-import { uploadProblem } from "./upload";
+import { uploadAttachment } from "./upload";
 import { date, label } from "../../utils/format";
-export function Attachments({ id, closed }: { id: string; closed: boolean }) {
+export function Attachments({
+  id,
+  closed,
+  provider = false,
+}: {
+  id: string;
+  closed: boolean;
+  provider?: boolean;
+}) {
   const path = "/requests/" + id + "/attachments",
     items = useResource<Attachment[]>(path);
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [type, setType] = useState("BEFORE");
   async function download(a: Attachment) {
     setError("");
     try {
@@ -28,7 +37,7 @@ export function Attachments({ id, closed }: { id: string; closed: boolean }) {
     setBusy(true);
     setError("");
     try {
-      await uploadProblem(id, file);
+      await uploadAttachment(id, file, provider ? type : "PROBLEM");
       items.reload();
     } catch (e) {
       setError(errorText(e));
@@ -59,9 +68,23 @@ export function Attachments({ id, closed }: { id: string; closed: boolean }) {
       ) : (
         <p className="muted">No attachments yet.</p>
       )}
+      {!closed && provider && (
+        <label>
+          Photograph type
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="BEFORE">Before work</option>
+            <option value="AFTER">After work</option>
+            <option value="PROBLEM">Problem</option>
+          </select>
+        </label>
+      )}
       {!closed && (
         <label>
-          {busy ? "Uploading…" : "Add problem photograph"}
+          {busy
+            ? "Uploading…"
+            : provider
+              ? "Add work photograph"
+              : "Add problem photograph"}
           <input
             type="file"
             disabled={busy}

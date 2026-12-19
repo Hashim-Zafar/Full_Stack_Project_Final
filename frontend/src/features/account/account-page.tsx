@@ -60,16 +60,7 @@ export function AccountPage() {
           </button>
         </form>
       </Card>
-      {user?.role === "CUSTOMER" ? (
-        <Addresses />
-      ) : (
-        <Card>
-          <p>
-            The {user?.role.toLowerCase()} portal is not included in the
-            customer prototype phase.
-          </p>
-        </Card>
-      )}
+      {user?.role === "CUSTOMER" && <Addresses />}
       <button className="btn ghost" onClick={logout}>
         Sign out
       </button>
