@@ -5,8 +5,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { ProviderProfile, ProviderService, User } from '../../../database/entities';
-import { AccountStatus, VerificationStatus } from '../../../common/enums';
+import {
+  EmployeeService,
+  ProviderProfile,
+  ProviderService,
+  User,
+} from '../../../database/entities';
+import {
+  AccountStatus,
+  ProviderBusinessType,
+  ProviderEmployeeStatus,
+  VerificationStatus,
+} from '../../../common/enums';
 import { AuditService } from '../../audit/services/audit.service';
 import { UpdateProviderProfileDto } from '../dto/provider-profile.dto';
 
@@ -60,8 +70,26 @@ export class ProviderProfileService {
         const offerings = await manager
           .getRepository(ProviderService)
           .find({ where: { providerId: profile.id }, relations: { service: { category: true } } });
-        if (!offerings.some((o) => o.service.isActive && o.service.category.isActive))
-          throw new ConflictException('Add an active service first');
+        const activeServiceIds = offerings
+          .filter((o) => o.service.isActive && o.service.category.isActive)
+          .map((o) => o.serviceId);
+        if (!activeServiceIds.length) throw new ConflictException('Add an active service first');
+        if (profile.businessType === ProviderBusinessType.TEAM) {
+          // A team takes immediate work only through employees who are on call right now.
+          const onCall = await manager
+            .getRepository(EmployeeService)
+            .createQueryBuilder('skill')
+            .innerJoin('skill.employee', 'employee')
+            .where('employee.provider_id = :providerId', { providerId: profile.id })
+            .andWhere('employee.status = :active', { active: ProviderEmployeeStatus.ACTIVE })
+            .andWhere('employee.is_available_now = true')
+            .andWhere('skill.service_id IN (:...serviceIds)', { serviceIds: activeServiceIds })
+            .getExists();
+          if (!onCall)
+            throw new ConflictException(
+              'Set at least one active, qualified employee as available first',
+            );
+        }
       }
       profile.isOnline = isOnline;
       await manager.getRepository(ProviderProfile).save(profile);

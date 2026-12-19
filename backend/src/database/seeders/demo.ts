@@ -11,6 +11,7 @@ import {
   User,
 } from '../entities';
 import dataSource from '../data-source';
+import { seedDemoTeam } from './helpers/seed-demo-team';
 
 async function seed() {
   const password = process.env.DEMO_SEED_PASSWORD;
@@ -108,6 +109,7 @@ async function seed() {
           }
         }
       }
+      await seedDemoTeam(manager, passwordHash);
     });
     console.log('Fictional demo fixtures ready. Login using DEMO_SEED_PASSWORD.');
   } finally {

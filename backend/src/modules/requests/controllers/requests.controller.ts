@@ -4,6 +4,7 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { UserRole } from '../../../common/enums';
 import { AuthenticatedUser } from '../../../common/interfaces/authenticated-user';
+import { toRequestMutationView } from '../helpers/request-view.helper';
 import { CreateRequestDto } from '../dto/create-request.dto';
 import { RequestQueryDto } from '../dto/request-query.dto';
 import { RequestCreationService } from '../services/request-creation.service';
@@ -20,8 +21,8 @@ export class RequestsController {
 
   @Post()
   @Roles(UserRole.CUSTOMER)
-  create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateRequestDto) {
-    return this.creation.create(user.id, dto);
+  async create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateRequestDto) {
+    return toRequestMutationView(await this.creation.create(user.id, dto), user.role);
   }
 
   @Get()

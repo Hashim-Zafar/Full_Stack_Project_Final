@@ -28,6 +28,7 @@ export async function createWorkflowTestApp(): Promise<WorkflowTestContext> {
     );
   }
   process.env.DATABASE_URL = testUrl;
+  process.env.EMAIL_ENABLED = 'false'; // never contact Resend from automated tests
   process.env.JWT_SECRET ??= 'integration-test-secret-with-at-least-32-chars';
   process.env.REQUEST_UPLOADS_DIR = mkdtempSync(join(tmpdir(), 'workflow-uploads-'));
 

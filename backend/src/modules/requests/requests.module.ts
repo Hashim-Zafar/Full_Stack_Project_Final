@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { RequestAssignmentController } from './controllers/request-assignment.controller';
 import { RequestAttachmentsController } from './controllers/request-attachments.controller';
 import { RequestLifecycleController } from './controllers/request-lifecycle.controller';
 import { RequestsController } from './controllers/requests.controller';
-import { BookingConflictService } from './services/booking-conflict.service';
 import { RequestAccessService } from './services/request-access.service';
+import { RequestAssignmentService } from './services/request-assignment.service';
 import { RequestAttachmentsService } from './services/request-attachments.service';
 import { RequestCreationService } from './services/request-creation.service';
 import { RequestLifecycleService } from './services/request-lifecycle.service';
@@ -14,11 +15,16 @@ import { RequestStatusService } from './services/request-status.service';
 
 @Module({
   imports: [NotificationsModule],
-  controllers: [RequestsController, RequestLifecycleController, RequestAttachmentsController],
+  controllers: [
+    RequestsController,
+    RequestLifecycleController,
+    RequestAssignmentController,
+    RequestAttachmentsController,
+  ],
   providers: [
     RequestAccessService,
     RequestStatusService,
-    BookingConflictService,
+    RequestAssignmentService,
     RequestCreationService,
     RequestQueryService,
     RequestResponseService,

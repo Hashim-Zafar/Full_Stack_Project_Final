@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional } from 'class-validator';
+import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { RequestStatus } from '../../../common/enums';
 import { PaginationQueryDto } from '../../workflow/shared/dto/pagination-query.dto';
 
@@ -8,4 +8,9 @@ export class RequestQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(RequestStatus)
   status?: RequestStatus;
+
+  @ApiPropertyOptional({ description: 'Provider and admin only: jobs assigned to this employee' })
+  @IsOptional()
+  @IsUUID()
+  employeeId?: string;
 }

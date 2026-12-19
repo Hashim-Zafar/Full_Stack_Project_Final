@@ -1,16 +1,23 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { RequestType } from '../../../common/enums';
+import { ProviderBusinessType, RequestType } from '../../../common/enums';
 import { paginate } from '../../../common/helpers/pagination';
 import { parseFutureSchedule } from '../../../common/helpers/schedule';
 import { DiscoveryQuery, ProviderSort } from '../dto/discovery.query';
 import { ProviderResult } from '../types/provider-result.types';
 import { haversineKm } from '../helpers/distance';
-import { fitsWeeklyHours, hasConflict } from '../helpers/availability-filter';
 import { DiscoveryDataService } from './discovery-data.service';
+import { CapacitySnapshotService } from '../../provider-capacity/services/capacity-snapshot.service';
+import {
+  evaluateProviderCapacity,
+  hasQualifiedStaff,
+} from '../../provider-capacity/helpers/evaluate-capacity.helper';
 
 @Injectable()
 export class DiscoveryService {
-  constructor(private readonly data: DiscoveryDataService) {}
+  constructor(
+    private readonly data: DiscoveryDataService,
+    private readonly capacity: CapacitySnapshotService,
+  ) {}
   async candidates(query: DiscoveryQuery, providerId?: string): Promise<ProviderResult[]> {
     if ((query.latitude === undefined) !== (query.longitude === undefined))
       throw new BadRequestException('Latitude and longitude must be supplied together');
@@ -29,7 +36,8 @@ export class DiscoveryService {
     const ids = [...new Set(rows.map((r) => r.providerId))];
     const ratings = await this.data.ratings(ids);
     const requestedTime = when ?? (query.requestType === RequestType.IMMEDIATE ? now : null);
-    const availability = requestedTime ? await this.data.availability(ids) : null;
+    // Same snapshot + rule as request creation and acceptance (ProviderCapacityService).
+    const snapshot = await this.capacity.load(ids, now);
     const grouped = new Map<string, ProviderResult>();
     for (const row of rows) {
       const p = row.provider,
@@ -41,34 +49,33 @@ export class DiscoveryService {
         distance = haversineKm(query.latitude, query.longitude, p.latitude, p.longitude);
         if (distance > p.serviceRadiusKm || distance > (query.maxDistanceKm ?? 100)) continue;
       }
-      if (requestedTime && availability) {
-        if (!when && !p.isOnline) continue;
-        if (
-          when &&
-          !fitsWeeklyHours(
-            availability.hours.filter((h) => h.providerId === p.id),
-            when,
-            query.durationMinutes,
-          )
-        )
-          continue;
-        if (
-          hasConflict(
-            availability.requests.filter((r) => r.providerId === p.id),
-            requestedTime,
-            query.durationMinutes,
+      const capacity = snapshot.providers.get(p.id);
+      if (!capacity) continue;
+      if (requestedTime) {
+        const outcome = evaluateProviderCapacity(
+          capacity,
+          {
+            serviceId: row.serviceId,
+            requestType: when ? RequestType.SCHEDULED : RequestType.IMMEDIATE,
+            start: requestedTime,
+            durationMinutes: query.durationMinutes,
             now,
-            when ? RequestType.SCHEDULED : RequestType.IMMEDIATE,
-            availability.acceptedTimes,
-          )
-        )
-          continue;
-      }
+          },
+          snapshot.acceptedTimes,
+        );
+        if (!outcome.available) continue;
+      } else if (
+        p.businessType === ProviderBusinessType.TEAM &&
+        !hasQualifiedStaff(capacity, row.serviceId)
+      )
+        continue;
       let result = grouped.get(p.id);
       if (!result) {
         result = {
           id: p.id,
           name: p.user.name,
+          businessType: p.businessType,
+          businessName: p.businessName,
           description: p.description,
           experienceYears: p.experienceYears,
           city: p.city,

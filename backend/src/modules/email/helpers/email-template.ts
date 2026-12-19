@@ -7,6 +7,7 @@ const subjects: Record<string, string> = {
   APPLICATION_REJECTED: 'Your Haazir provider application was not approved',
   REQUEST_CREATED: 'New service request',
   REQUEST_ACCEPTED: 'Service request accepted',
+  REQUEST_EMPLOYEE_CHANGED: 'Your assigned service professional changed',
   REQUEST_REJECTED: 'Service request declined',
   REQUEST_STATUS_CHANGED: 'Booking status updated',
   REQUEST_CANCELLED: 'Booking cancelled',

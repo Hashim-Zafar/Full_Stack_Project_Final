@@ -1,5 +1,5 @@
 import { RequestStatus } from '../../../common/enums';
-import { apiFor, publicGet, requestBody } from './support/workflow-client';
+import { apiFor, karachiTime, publicGet, requestBody } from './support/workflow-client';
 import { createWorkflowTestApp, WorkflowTestContext } from './support/workflow-test-app';
 
 const describeWithDb = process.env.TEST_DATABASE_URL ? describe : describe.skip;
@@ -211,8 +211,15 @@ describeWithDb('service workflow lifecycle (PostgreSQL)', () => {
   });
 
   it('stores messages for participants and notifies the other side', async () => {
-    const id = (await api('customer').post('/requests').send(requestBody(ctx.fixtures)).expect(201))
-      .body.id;
+    // The provider still holds an earlier immediate job, so ask for a later slot.
+    const id = (
+      await api('customer')
+        .post('/requests')
+        .send(
+          requestBody(ctx.fixtures, { requestType: 'SCHEDULED', scheduledAt: karachiTime(2, 14) }),
+        )
+        .expect(201)
+    ).body.id;
     await api('customer')
       .post(`/requests/${id}/messages`)
       .send({ content: 'Gate code is 1234' })

@@ -6,6 +6,9 @@ export interface PersonSummary {
   phone: string | null;
 }
 
+/** Provider/admin see the employee record; customers only a first name (no id, no phone). */
+export type AssignedEmployeeView = { id: string; name: string } | { firstName: string };
+
 export interface RequestView {
   id: string;
   status: RequestStatus;
@@ -26,4 +29,6 @@ export interface RequestView {
   customer: PersonSummary | null;
   provider: { id: string; user: PersonSummary | null } | null;
   service: { id: string; name: string } | null;
+  assignedEmployeeId?: string | null;
+  assignedEmployee: AssignedEmployeeView | null;
 }

@@ -4,6 +4,8 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { UserRole } from '../../../common/enums';
 import { AuthenticatedUser } from '../../../common/interfaces/authenticated-user';
+import { toRequestMutationView } from '../helpers/request-view.helper';
+import { AcceptRequestDto } from '../dto/accept-request.dto';
 import { ReasonDto } from '../dto/reason.dto';
 import { UpdateRequestStatusDto } from '../dto/update-request-status.dto';
 import { RequestLifecycleService } from '../services/request-lifecycle.service';
@@ -21,8 +23,12 @@ export class RequestLifecycleController {
   @Post('accept')
   @HttpCode(200)
   @Roles(UserRole.PROVIDER)
-  accept(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
-    return this.responses.accept(user, id);
+  accept(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AcceptRequestDto,
+  ) {
+    return this.responses.accept(user, id, dto.employeeId);
   }
 
   @Post('reject')
@@ -49,21 +55,21 @@ export class RequestLifecycleController {
   @Post('cancel')
   @HttpCode(200)
   @Roles(UserRole.CUSTOMER, UserRole.PROVIDER)
-  cancel(
+  async cancel(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReasonDto,
   ) {
-    return this.lifecycle.cancel(user, id, dto.reason);
+    return toRequestMutationView(await this.lifecycle.cancel(user, id, dto.reason), user.role);
   }
 
   @Post('confirm-completion')
   @HttpCode(200)
   @Roles(UserRole.CUSTOMER)
-  confirmCompletion(
+  async confirmCompletion(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.lifecycle.confirmCompletion(user, id);
+    return toRequestMutationView(await this.lifecycle.confirmCompletion(user, id), user.role);
   }
 }
