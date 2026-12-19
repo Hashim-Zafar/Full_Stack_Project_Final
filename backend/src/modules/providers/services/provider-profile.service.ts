@@ -5,18 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import {
-  EmployeeService,
-  ProviderProfile,
-  ProviderService,
-  User,
-} from '../../../database/entities';
-import {
-  AccountStatus,
-  ProviderBusinessType,
-  ProviderEmployeeStatus,
-  VerificationStatus,
-} from '../../../common/enums';
+import { ProviderProfile, ProviderService, User } from '../../../database/entities';
+import { AccountStatus, ProviderBusinessType, VerificationStatus } from '../../../common/enums';
+import { hasOnCallStaff } from '../helpers/on-call-staff';
 import { AuditService } from '../../audit/services/audit.service';
 import { UpdateProviderProfileDto } from '../dto/provider-profile.dto';
 
@@ -76,15 +67,7 @@ export class ProviderProfileService {
         if (!activeServiceIds.length) throw new ConflictException('Add an active service first');
         if (profile.businessType === ProviderBusinessType.TEAM) {
           // A team takes immediate work only through employees who are on call right now.
-          const onCall = await manager
-            .getRepository(EmployeeService)
-            .createQueryBuilder('skill')
-            .innerJoin('skill.employee', 'employee')
-            .where('employee.provider_id = :providerId', { providerId: profile.id })
-            .andWhere('employee.status = :active', { active: ProviderEmployeeStatus.ACTIVE })
-            .andWhere('employee.is_available_now = true')
-            .andWhere('skill.service_id IN (:...serviceIds)', { serviceIds: activeServiceIds })
-            .getExists();
+          const onCall = await hasOnCallStaff(manager, profile.id);
           if (!onCall)
             throw new ConflictException(
               'Set at least one active, qualified employee as available first',

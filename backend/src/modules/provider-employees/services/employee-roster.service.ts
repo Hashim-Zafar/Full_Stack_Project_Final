@@ -8,9 +8,11 @@ import {
   EmployeeService,
   EmployeeTimeOff,
   ProviderEmployee,
+  ProviderProfile,
   ServiceRequest,
 } from '../../../database/entities';
 import { AuditService } from '../../audit/services/audit.service';
+import { hasOnCallStaff } from '../../providers/helpers/on-call-staff';
 import { validateWorkingHours } from '../../providers/helpers/working-hours';
 import { toPage } from '../../workflow/shared/helpers/pagination.helper';
 import {
@@ -139,6 +141,10 @@ export class EmployeeRosterService {
       // The DB check (inactive => not available) is honoured automatically on deactivation.
       if (nextStatus === ProviderEmployeeStatus.INACTIVE) employee.isAvailableNow = false;
       await manager.getRepository(ProviderEmployee).save(employee);
+      if (provider.isOnline && !(await hasOnCallStaff(manager, provider.id))) {
+        await manager.getRepository(ProviderProfile).update(provider.id, { isOnline: false });
+        changes.providerWentOffline = true;
+      }
       await this.audit.record(
         userId,
         'PROVIDER_EMPLOYEE_UPDATED',

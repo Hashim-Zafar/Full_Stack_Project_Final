@@ -37,7 +37,12 @@ describeWithDb('service workflow guards (PostgreSQL)', () => {
     });
 
     it('rejects scheduled jobs that overlap the running immediate job', async () => {
-      const start = new Date(Date.now() + 20 * 60_000).toISOString();
+      // Keep the candidate inside a single Pakistan-local working-day slot, even near midnight.
+      // It still overlaps the immediate job's 60-minute reservation.
+      const candidate = new Date(Date.now() + 20 * 60_000 + 5 * 3600_000);
+      if (candidate.getUTCHours() * 60 + candidate.getUTCMinutes() + 15 >= 23 * 60 + 59)
+        candidate.setUTCHours(24, 0, 0, 0);
+      const start = new Date(candidate.getTime() - 5 * 3600_000).toISOString();
       // V2: the overlap is caught when the request is created (same rule as acceptance).
       const res = await api('customer')
         .post('/requests')

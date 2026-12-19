@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Injectable } from '@nestjs/commo
 import { DataSource, EntityManager } from 'typeorm';
 import { QuotationStatus, RequestStatus, UserRole } from '../../../common/enums';
 import { AuthenticatedUser } from '../../../common/interfaces/authenticated-user';
-import { Quotation, ServiceRequest } from '../../../database/entities';
+import { ProviderProfile, Quotation, ServiceRequest } from '../../../database/entities';
 import { NotificationType } from '../../notifications/enums/notification-type.enum';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import {
@@ -12,6 +12,7 @@ import {
   PROVIDER_STATUS_UPDATES,
 } from '../constants/request-transitions.constants';
 import { UpdateRequestStatusDto } from '../dto/update-request-status.dto';
+import { assertDepartureCapacity } from '../helpers/departure-capacity.helper';
 import { resumeStatusFor } from '../helpers/request-status.helper';
 import { RequestAccessService } from './request-access.service';
 import { RequestStatusService } from './request-status.service';
@@ -28,6 +29,13 @@ export class RequestLifecycleService {
 
   async updateStatus(user: AuthenticatedUser, requestId: string, dto: UpdateRequestStatusDto) {
     return this.db.transaction(async (manager) => {
+      const provider =
+        user.role === UserRole.PROVIDER && dto.status === RequestStatus.EN_ROUTE
+          ? await manager.getRepository(ProviderProfile).findOneOrFail({
+              where: { id: await this.access.getProviderProfileId(user.id, manager) },
+              lock: { mode: 'pessimistic_write' },
+            })
+          : null;
       const request = await this.access.lockForParticipant(manager, user, requestId, true);
       const allowed = user.role === UserRole.ADMIN ? ADMIN_STATUS_UPDATES : PROVIDER_STATUS_UPDATES;
       if (user.role === UserRole.CUSTOMER || !allowed[request.status]?.includes(dto.status))
@@ -37,6 +45,7 @@ export class RequestLifecycleService {
       if (user.role === UserRole.PROVIDER)
         await this.assertProviderGuards(manager, request, dto.status);
 
+      if (provider) await assertDepartureCapacity(manager, provider, request);
       await this.statuses.transition(manager, request, dto.status, user.id, dto.note);
       await this.notifyParticipants(
         manager,
