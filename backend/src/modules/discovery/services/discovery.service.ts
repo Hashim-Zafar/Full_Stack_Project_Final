@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { RequestType } from '../../../common/enums';
 import { paginate } from '../../../common/helpers/pagination';
+import { parseFutureSchedule } from '../../../common/helpers/schedule';
 import { DiscoveryQuery, ProviderSort } from '../dto/discovery.query';
 import { ProviderResult } from '../types/provider-result.types';
 import { haversineKm } from '../helpers/distance';
@@ -22,10 +23,8 @@ export class DiscoveryService {
       throw new BadRequestException('scheduledAt required for scheduled requests');
     if (query.requestType === RequestType.IMMEDIATE && query.scheduledAt)
       throw new BadRequestException('Immediate requests cannot have scheduledAt');
-    const when = query.scheduledAt ? new Date(query.scheduledAt) : null;
     const now = new Date();
-    if (when && (!Number.isFinite(when.getTime()) || when <= now))
-      throw new BadRequestException('scheduledAt must be a valid future timestamp');
+    const when = query.scheduledAt ? parseFutureSchedule(query.scheduledAt, now) : null;
     const rows = await this.data.offerings(query, providerId);
     const ids = [...new Set(rows.map((r) => r.providerId))];
     const ratings = await this.data.ratings(ids);
@@ -59,6 +58,8 @@ export class DiscoveryService {
             requestedTime,
             query.durationMinutes,
             now,
+            when ? RequestType.SCHEDULED : RequestType.IMMEDIATE,
+            availability.acceptedTimes,
           )
         )
           continue;

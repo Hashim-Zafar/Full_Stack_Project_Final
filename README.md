@@ -27,5 +27,24 @@ npm run lint
 npm test
 ```
 
-## Parallel development
-Read AGENTS.md, docs/project-contract.md, docs/database.md and docs/claude-handoff.md. Branch backend/marketplace-core is for ChatGPT; backend/service-workflow is for Claude. Shared foundation is on main. Only backend for now. Foundation includes authentication, schema, provider eligibility and health; remaining domain functionality is intentionally not implemented yet.
+## PostgreSQL integration tests
+
+Create a separate disposable database named `marketplace_test` with the configured PostgreSQL user. These tests **drop and recreate its public schema**. Never point them at a database containing data you need.
+
+```bash
+TEST_DATABASE_URL=postgresql://marketplace:marketplace_dev@localhost:5432/marketplace_test npm test
+```
+
+Without TEST_DATABASE_URL, the database integration suites are skipped.
+
+For the marketplace HTTP smoke test, run the seeded API and, in a separate terminal from backend/, run:
+
+```bash
+node --env-file=.env test/marketplace-smoke.mjs
+```
+
+Use a fresh demo database; the smoke script creates and modifies fictional accounts and records.
+
+## Integrated backend
+
+The marketplace and service workflow implementations are integrated on main. The original feature branches backend/marketplace-core and backend/service-workflow remain available for history. No frontend is included yet. See AGENTS.md, docs/project-contract.md, docs/database.md, docs/marketplace-core.md, docs/claude-workflow-report.md, and docs/backend-integration.md for API and integration details. All payments and verification documents are for demonstration only.

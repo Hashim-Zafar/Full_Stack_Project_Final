@@ -17,6 +17,12 @@ import {
 } from 'class-validator';
 import { PageQuery } from '../../../common/dto/page.query';
 import { City, RequestType } from '../../../common/enums';
+import { EXPLICIT_TIMEZONE } from '../../../common/helpers/schedule';
+import {
+  DEFAULT_DURATION_MINUTES,
+  MIN_DURATION_MINUTES,
+  MAX_DURATION_MINUTES,
+} from '../../../common/constants/booking.constants';
 
 export enum ProviderSort {
   RECOMMENDED = 'recommended',
@@ -41,10 +47,14 @@ export class DiscoveryQuery extends PageQuery {
   @IsOptional() @IsEnum(RequestType) requestType?: RequestType;
   @IsOptional()
   @IsISO8601({ strict: true })
-  @Matches(/T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$/i, {
+  @Matches(EXPLICIT_TIMEZONE, {
     message: 'scheduledAt requires an explicit timezone',
   })
   scheduledAt?: string;
-  @Type(() => Number) @IsInt() @Min(15) @Max(480) durationMinutes = 60;
+  @Type(() => Number)
+  @IsInt()
+  @Min(MIN_DURATION_MINUTES)
+  @Max(MAX_DURATION_MINUTES)
+  durationMinutes = DEFAULT_DURATION_MINUTES;
   @IsEnum(ProviderSort) sort = ProviderSort.RECOMMENDED;
 }

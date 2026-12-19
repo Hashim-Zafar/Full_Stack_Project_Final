@@ -9,14 +9,8 @@ import {
 } from '../../../database/entities';
 import { DiscoveryQuery } from '../dto/discovery.query';
 
-const ACTIVE_REQUESTS = [
-  RequestStatus.ACCEPTED,
-  RequestStatus.EN_ROUTE,
-  RequestStatus.INSPECTING,
-  RequestStatus.QUOTATION_PENDING,
-  RequestStatus.CONFIRMED,
-  RequestStatus.IN_PROGRESS,
-];
+import { ACTIVE_JOB_STATUSES } from '../../../common/constants/booking.constants';
+import { immediateAcceptedTimes } from '../../../common/helpers/accepted-times';
 @Injectable()
 export class DiscoveryDataService {
   constructor(private readonly db: DataSource) {}
@@ -64,14 +58,18 @@ export class DiscoveryDataService {
     );
   }
   async availability(ids: string[]) {
-    if (!ids.length) return { hours: [], requests: [] };
+    if (!ids.length) return { hours: [], requests: [], acceptedTimes: new Map<string, Date>() };
     const [hours, requests] = await Promise.all([
       this.db.getRepository(ProviderAvailability).findBy({ providerId: In(ids) }),
       this.db
         .getRepository(ServiceRequest)
-        .findBy({ providerId: In(ids), status: In(ACTIVE_REQUESTS) }),
+        .findBy({ providerId: In(ids), status: In([...ACTIVE_JOB_STATUSES]) }),
     ]);
-    return { hours, requests };
+    return {
+      hours,
+      requests,
+      acceptedTimes: await immediateAcceptedTimes(this.db.manager, requests),
+    };
   }
   async history(customerId: string) {
     return this.db.getRepository(ServiceRequest).find({

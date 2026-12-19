@@ -2,11 +2,11 @@
 
 Backend first. Do not implement frontend until API integration is complete.
 
-## Ownership
+## Original backend ownership
 - ChatGPT: shared foundation, database entities/migrations, auth, users, providers, service catalog, addresses, availability, discovery, recommendations, uploads infrastructure, admin/audit. Branch: backend/marketplace-core.
 - Claude: service requests, quotations, payments, messaging, notifications, reviews, disputes and transaction analytics. Branch: backend/service-workflow.
 - Claude owns backend/src/modules/workflow/workflow.module.ts and may add modules under backend/src/modules/{requests,quotations,payments,messaging,notifications,reviews,disputes,analytics}. ChatGPT owns marketplace.module.ts and its modules.
-- Do not edit another owner's files or shared entities, dependencies, migrations, app.module.ts, or auth contracts without coordination. Request shared changes in a note first. Do not merge directly into main.
+- Do not edit another owner's files or shared entities, dependencies, migrations, app.module.ts, or auth contracts without coordination. Request shared changes in a note first. The initial backend integration has been authorized and completed on main. Future work should use feature branches based on main; coordinate shared changes before merging.
 - Use existing entity classes from backend/src/database/entities; do not create duplicate entities. TypeOrmModule.forFeature([...]) as needed; DataSource is globally available.
 
 ## Style
