@@ -1,0 +1,72 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
+import { ProviderProfile, ProviderService } from '../../../database/entities';
+import { VerificationStatus } from '../../../common/enums';
+import { AuditService } from '../../audit/services/audit.service';
+import { UpdateProviderProfileDto } from '../dto/provider-profile.dto';
+
+@Injectable()
+export class ProviderProfileService {
+  constructor(
+    private readonly db: DataSource,
+    private readonly audit: AuditService,
+  ) {}
+  async getByUser(userId: string, manager: EntityManager = this.db.manager, lock = false) {
+    const profile = await manager.getRepository(ProviderProfile).findOne({
+      where: { userId },
+      ...(lock ? { lock: { mode: 'pessimistic_write' as const } } : {}),
+    });
+    if (!profile) throw new NotFoundException('Provider profile not found');
+    return profile;
+  }
+  async update(userId: string, dto: UpdateProviderProfileDto) {
+    return this.db.transaction(async (manager) => {
+      const profile = await this.getByUser(userId, manager, true);
+      Object.assign(profile, dto);
+      if ((profile.latitude === null) !== (profile.longitude === null))
+        throw new BadRequestException('Latitude and longitude must be provided together');
+      await manager.getRepository(ProviderProfile).save(profile);
+      await this.audit.record(
+        userId,
+        'PROVIDER_UPDATED',
+        'ProviderProfile',
+        profile.id,
+        null,
+        manager,
+      );
+      return profile;
+    });
+  }
+  async setOnline(userId: string, isOnline: boolean) {
+    return this.db.transaction(async (manager) => {
+      const profile = await this.getByUser(userId, manager, true);
+      if (isOnline) {
+        if (profile.verificationStatus !== VerificationStatus.APPROVED)
+          throw new ConflictException('Provider must be approved first');
+        if (!profile.city || profile.latitude === null || profile.longitude === null)
+          throw new ConflictException('Complete service location first');
+        const offerings = await manager
+          .getRepository(ProviderService)
+          .find({ where: { providerId: profile.id }, relations: { service: { category: true } } });
+        if (!offerings.some((o) => o.service.isActive && o.service.category.isActive))
+          throw new ConflictException('Add an active service first');
+      }
+      profile.isOnline = isOnline;
+      await manager.getRepository(ProviderProfile).save(profile);
+      await this.audit.record(
+        userId,
+        'PROVIDER_AVAILABILITY_CHANGED',
+        'ProviderProfile',
+        profile.id,
+        { isOnline },
+        manager,
+      );
+      return profile;
+    });
+  }
+}
