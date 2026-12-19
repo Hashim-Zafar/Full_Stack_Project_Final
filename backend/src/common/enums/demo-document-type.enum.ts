@@ -1,0 +1,5 @@
+export enum DemoDocumentType {
+  DEMO_ID = 'DEMO_ID',
+  DEMO_CERTIFICATE = 'DEMO_CERTIFICATE',
+  DEMO_EXPERIENCE = 'DEMO_EXPERIENCE',
+}

@@ -1,9 +1,10 @@
-import { Check, Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from './base.entity';
 import { City, RequestStatus, RequestType } from '../../common/enums';
 import { Address } from './address.entity';
 import { ProviderProfile } from './provider-profile.entity';
 import { Service } from './service.entity';
+import { ProviderEmployee } from './provider-employee.entity';
 import { User } from './user.entity';
 
 @Entity('service_requests')
@@ -17,6 +18,11 @@ import { User } from './user.entity';
 @Check(
   "status IN ('REQUESTED', 'ACCEPTED', 'REJECTED', 'EN_ROUTE', 'INSPECTING', 'QUOTATION_PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'SETTLED', 'CANCELLED', 'EXPIRED', 'DISPUTED')",
 )
+@Index('idx_service_requests_employee_status_schedule', [
+  'assignedEmployeeId',
+  'status',
+  'scheduledAt',
+])
 export class ServiceRequest extends BaseEntity {
   @Column({ name: 'customer_id', type: 'uuid' })
   customerId!: string;
@@ -31,6 +37,15 @@ export class ServiceRequest extends BaseEntity {
   @ManyToOne(() => ProviderProfile, { onDelete: 'RESTRICT', nullable: false })
   @JoinColumn({ name: 'provider_id' })
   provider!: ProviderProfile;
+
+  @Column({ name: 'assigned_employee_id', type: 'uuid', nullable: true })
+  assignedEmployeeId!: string | null;
+
+  // Migration enforces a composite (provider_id, assigned_employee_id) FK.
+  // Use the globally unique employee ID for ORM joins without generating a weaker FK.
+  @ManyToOne(() => ProviderEmployee, { nullable: true, createForeignKeyConstraints: false })
+  @JoinColumn({ name: 'assigned_employee_id' })
+  assignedEmployee!: ProviderEmployee | null;
 
   @Column({ name: 'service_id', type: 'uuid' })
   serviceId!: string;

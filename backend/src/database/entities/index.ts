@@ -37,6 +37,21 @@ export { Dispute };
 import { AuditLog } from './audit-log.entity';
 export { AuditLog };
 
+import { ProviderApplication } from './provider-application.entity';
+export { ProviderApplication };
+import { ProviderApplicationDocument } from './provider-application-document.entity';
+export { ProviderApplicationDocument };
+import { EmailOutbox } from './email-outbox.entity';
+export { EmailOutbox };
+import { ProviderEmployee } from './provider-employee.entity';
+export { ProviderEmployee };
+import { EmployeeService } from './employee-service.entity';
+export { EmployeeService };
+import { EmployeeAvailability } from './employee-availability.entity';
+export { EmployeeAvailability };
+import { EmployeeTimeOff } from './employee-time-off.entity';
+export { EmployeeTimeOff };
+
 export const ENTITIES = [
   User,
   ProviderProfile,
@@ -57,4 +72,11 @@ export const ENTITIES = [
   Notification,
   Dispute,
   AuditLog,
+  ProviderApplication,
+  ProviderApplicationDocument,
+  EmailOutbox,
+  ProviderEmployee,
+  EmployeeService,
+  EmployeeAvailability,
+  EmployeeTimeOff,
 ];

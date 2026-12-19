@@ -1,6 +1,6 @@
 import { Check, Column, Entity, JoinColumn, ManyToOne, Unique } from 'typeorm';
 import { BaseEntity } from './base.entity';
-import { City, VerificationStatus } from '../../common/enums';
+import { City, ProviderBusinessType, VerificationStatus } from '../../common/enums';
 import { User } from './user.entity';
 
 @Entity('provider_profiles')
@@ -9,6 +9,9 @@ import { User } from './user.entity';
 @Check('latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180')
 @Check("verification_status IN ('PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED')")
 @Check("city IN ('ISLAMABAD', 'RAWALPINDI')")
+@Check(
+  "business_type IN ('INDEPENDENT','TEAM') AND (business_type <> 'TEAM' OR (business_name IS NOT NULL AND btrim(business_name) <> ''))",
+)
 export class ProviderProfile extends BaseEntity {
   @Column({ name: 'user_id', type: 'uuid' })
   userId!: string;
@@ -16,6 +19,15 @@ export class ProviderProfile extends BaseEntity {
   @ManyToOne(() => User, { onDelete: 'RESTRICT', nullable: false })
   @JoinColumn({ name: 'user_id' })
   user!: User;
+
+  @Column({ name: 'business_type', type: 'varchar', default: ProviderBusinessType.INDEPENDENT })
+  businessType!: ProviderBusinessType;
+
+  @Column({ name: 'business_name', type: 'text', nullable: true })
+  businessName!: string | null;
+
+  @Column({ name: 'business_address', type: 'text', nullable: true })
+  businessAddress!: string | null;
 
   @Column({ name: 'description', type: 'text', default: '' })
   description!: string;
