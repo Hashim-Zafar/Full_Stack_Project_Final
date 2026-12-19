@@ -60,6 +60,9 @@ export function NotificationsPage() {
             <Card key={n.id} className={!n.readAt ? "outlined" : ""}>
               <div className="row spread wrap">
                 <div>
+                  {n.type === "APPOINTMENT_REMINDER" && (
+                    <div className="chip verified">Appointment reminder</div>
+                  )}
                   <b>{n.message}</b>
                   <p className="muted">{date(n.createdAt)}</p>
                 </div>

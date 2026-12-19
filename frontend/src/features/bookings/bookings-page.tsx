@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { useCollection } from "../../api/use-collection";
+import type { FamilyMember } from "../customer/customer-types";
+import { ReceiptButton } from "../customer/shared/receipt-button";
+import { RotateCcw } from "lucide-react";
 import type { Booking, Status } from "../../types/api";
 import {
   Card,
@@ -32,10 +35,13 @@ const filters: Record<string, Status[]> = {
   ],
 };
 export function BookingsPage() {
-  const [tab, setTab] = useState("All"),
-    [status, setStatus] = useState(""),
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.get("tab") || "All"),
+    [status, setStatus] = useState(params.get("status") || ""),
+    [memberId, setMemberId] = useState(params.get("familyMemberId") || ""),
     [page, setPage] = useState(1);
   const bookings = useCollection<Booking>("/requests");
+  const family = useCollection<FamilyMember>("/customer/family-members");
   const list = bookings.data.filter(
     (b) =>
       (tab === "All" ||
@@ -44,7 +50,8 @@ export function BookingsPage() {
           new Date(b.scheduledAt) > new Date() &&
           filters.Active.includes(b.status)) ||
         filters[tab]?.includes(b.status)) &&
-      (!status || b.status === status),
+      (!status || b.status === status) &&
+      (!memberId || b.familyMemberId === memberId),
   );
   return (
     <main className="container narrow stack">
@@ -95,6 +102,39 @@ export function BookingsPage() {
           </select>
         </label>
       </div>
+      <label>
+        Family member
+        <select
+          value={memberId}
+          onChange={(e) => {
+            setMemberId(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">All recipients</option>
+          {family.data.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+          {Array.from(
+            new Map(
+              bookings.data
+                .filter(
+                  (b) =>
+                    b.familyMemberId &&
+                    !family.data.some((f) => f.id === b.familyMemberId),
+                )
+                .map((b) => [b.familyMemberId!, b.recipientName]),
+            ),
+          ).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name} (archived)
+            </option>
+          ))}
+        </select>
+      </label>
+      <ErrorBox message={family.error} retry={family.reload} />
       <ErrorBox message={bookings.error} retry={bookings.reload} />
       {bookings.loading ? (
         <Loading />
@@ -133,9 +173,20 @@ export function BookingsPage() {
                   · {date(b.scheduledAt || b.createdAt)}
                 </small>
               </div>
-              <Link className="btn ghost" to={"/bookings/" + b.id}>
-                Details <ArrowUpRight size={16} />
-              </Link>
+              <div className="row wrap booking-actions-row">
+                {filters.Closed.includes(b.status) && (
+                  <Link
+                    className="btn ghost"
+                    to={"/bookings/" + b.id + "/rebook"}
+                  >
+                    <RotateCcw size={16} /> Book again
+                  </Link>
+                )}
+                {b.status === "SETTLED" && <ReceiptButton id={b.id} />}
+                <Link className="btn ghost" to={"/bookings/" + b.id}>
+                  Details <ArrowUpRight size={16} />
+                </Link>
+              </div>
             </Card>
           ))}
           <Pagination

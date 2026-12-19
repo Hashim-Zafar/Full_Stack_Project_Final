@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
+import { useCollection } from "../../api/use-collection";
+import type { FamilyMember, RebookDraft } from "../customer/customer-types";
 import { useResource } from "../../api/use-resource";
 import { api, errorText } from "../../api/client";
 import { useAuth } from "../auth/auth-context";
@@ -19,20 +21,88 @@ export function CreateBooking() {
     { user } = useAuth(),
     { state } = useSearchState(),
     navigate = useNavigate();
+  const loc = useLocation();
+  const input = loc.state as {
+    family?: FamilyMember;
+    rebook?: RebookDraft;
+  } | null;
+  const previous = input?.rebook?.draft;
+  const selectedFamily = input?.family;
+  const family = useCollection<FamilyMember>("/customer/family-members");
   const provider = useResource<Provider>("/providers/" + id);
-  const [draft, setDraft] = useState<Search>(state),
+  const [draft, setDraft] = useState<Search>(
+      previous
+        ? {
+            ...state,
+            serviceId: previous.serviceId,
+            city: previous.city,
+            address: previous.serviceAddress,
+            latitude: previous.latitude,
+            longitude: previous.longitude,
+            addressId: undefined,
+            durationMinutes: previous.durationMinutes,
+            requestType: "SCHEDULED",
+            scheduledAt: "",
+          }
+        : selectedFamily
+          ? {
+              ...state,
+              city: selectedFamily.city,
+              address: state.address || selectedFamily.address,
+              latitude: state.address
+                ? state.latitude
+                : selectedFamily.latitude,
+              longitude: state.address
+                ? state.longitude
+                : selectedFamily.longitude,
+              addressId: undefined,
+            }
+          : state,
+    ),
     [step, setStep] = useState(0),
-    [self, setSelf] = useState(true),
-    [name, setName] = useState(user?.name || ""),
-    [phone, setPhone] = useState(user?.phone || ""),
-    [description, setDescription] = useState(""),
+    [self, setSelf] = useState(!previous && !selectedFamily),
+    [familyId, setFamilyId] = useState(
+      previous?.familyMemberId || selectedFamily?.id || "",
+    ),
+    [name, setName] = useState(
+      previous?.recipientName || selectedFamily?.name || user?.name || "",
+    ),
+    [phone, setPhone] = useState(
+      previous
+        ? previous.recipientPhone || ""
+        : selectedFamily
+          ? selectedFamily.phone || ""
+          : user?.phone || "",
+    ),
+    [description, setDescription] = useState(previous?.description || ""),
     [files, setFiles] = useState<File[]>([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  useEffect(() => {
+    if (familyId && !family.loading) {
+      const current = family.data.find((m) => m.id === familyId);
+      if (current) {
+        setName(current.name);
+        setPhone(current.phone || "");
+      }
+    }
+  }, [familyId, family.loading, family.data]);
   const p = provider.data,
     o = p?.offerings.find((o) => o.serviceId === draft.serviceId);
   async function next() {
     setError("");
+    if (
+      step === 0 &&
+      familyId &&
+      (family.loading ||
+        family.error ||
+        !family.data.some((m) => m.id === familyId))
+    ) {
+      setError(
+        "This family profile is unavailable. Select another recipient or enter details manually.",
+      );
+      return;
+    }
     if (step === 0 && name.trim().length < 2) {
       setError("Enter the recipient’s name.");
       return;
@@ -61,6 +131,7 @@ export function CreateBooking() {
     try {
       const created = await api<{ id: string }>("/requests", "POST", {
         providerId: id,
+        familyMemberId: familyId || undefined,
         serviceId: draft.serviceId,
         addressId: draft.addressId,
         recipientName: name,
@@ -154,6 +225,7 @@ export function CreateBooking() {
                   className={self ? "selected" : ""}
                   onClick={() => {
                     setSelf(true);
+                    setFamilyId("");
                     setName(user?.name || "");
                     setPhone(user?.phone || "");
                   }}
@@ -161,9 +233,10 @@ export function CreateBooking() {
                   Myself
                 </button>
                 <button
-                  className={!self ? "selected" : ""}
+                  className={!self && !familyId ? "selected" : ""}
                   onClick={() => {
                     setSelf(false);
+                    setFamilyId("");
                     setName("");
                     setPhone("");
                   }}
@@ -171,10 +244,59 @@ export function CreateBooking() {
                   Someone else
                 </button>
               </div>
+              <ErrorBox message={family.error} retry={family.reload} />
+              <label>
+                Saved family member
+                <select
+                  value={familyId}
+                  disabled={family.loading}
+                  onChange={(e) => {
+                    const m = family.data.find((f) => f.id === e.target.value);
+                    setFamilyId(m?.id || "");
+                    setSelf(false);
+                    if (m) {
+                      setName(m.name);
+                      setPhone(m.phone || "");
+                      setDraft({
+                        ...draft,
+                        city: m.city,
+                        address: m.address,
+                        latitude: m.latitude,
+                        longitude: m.longitude,
+                        addressId: undefined,
+                      });
+                    }
+                  }}
+                >
+                  <option value="">No saved profile selected</option>
+                  {familyId && !family.data.some((m) => m.id === familyId) && (
+                    <option value={familyId}>
+                      Selected profile (checking…)
+                    </option>
+                  )}
+                  {family.data.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} · {m.relationship}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {familyId && (
+                <small className="muted">
+                  Name and phone are taken from the saved profile. The service
+                  location can still be changed.
+                </small>
+              )}
+              {input?.rebook?.recipientNeedsReview && (
+                <div className="soft">
+                  Please reconfirm these recipient details before continuing.
+                </div>
+              )}
               <label>
                 Recipient name
                 <input
                   value={name}
+                  readOnly={!!familyId}
                   maxLength={100}
                   onChange={(e) => setName(e.target.value)}
                 />
@@ -185,6 +307,7 @@ export function CreateBooking() {
                   type="tel"
                   maxLength={30}
                   value={phone}
+                  readOnly={!!familyId}
                   onChange={(e) => setPhone(e.target.value)}
                 />
               </label>

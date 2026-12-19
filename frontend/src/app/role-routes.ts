@@ -1,6 +1,6 @@
 import type { Role } from "../types/api";
 export const homeFor = (role: Role) =>
-  role === "PROVIDER" ? "/provider" : role === "ADMIN" ? "/admin" : "/discover";
+  role === "PROVIDER" ? "/provider" : role === "ADMIN" ? "/admin" : "/customer";
 export const requestFor = (role: Role, id: string) =>
   role === "PROVIDER"
     ? "/provider/jobs/" + id

@@ -22,6 +22,12 @@ import { UsersPage } from "../features/admin/users";
 import { CatalogPage } from "../features/admin/catalog";
 import { AdminBookings } from "../features/admin/disputes";
 import { AuditPage } from "../features/admin/audit";
+import { CustomerWorkspace } from "../features/customer/shared/favorites-context";
+import { CustomerDashboardPage } from "../features/customer/dashboard/dashboard-page";
+import { FamilyPage } from "../features/customer/family/family-page";
+import { SavedProvidersPage } from "../features/customer/saved/saved-page";
+import { SpendingPage } from "../features/customer/spending/spending-page";
+import { RebookPage } from "../features/customer/shared/rebook-page";
 export function App() {
   return (
     <BrowserRouter>
@@ -36,11 +42,18 @@ export function App() {
               <Route path="notifications" element={<NotificationsPage />} />
             </Route>
             <Route element={<AuthGuard role="CUSTOMER" />}>
-              <Route path="discover" element={<DiscoveryPage />} />
-              <Route path="providers/:id" element={<ProfilePage />} />
-              <Route path="book/:id" element={<CreateBooking />} />
-              <Route path="bookings" element={<BookingsPage />} />
-              <Route path="bookings/:id" element={<BookingDetail />} />
+              <Route element={<CustomerWorkspace />}>
+                <Route path="customer" element={<CustomerDashboardPage />} />
+                <Route path="customer/family" element={<FamilyPage />} />
+                <Route path="customer/saved" element={<SavedProvidersPage />} />
+                <Route path="customer/spending" element={<SpendingPage />} />
+                <Route path="bookings/:id/rebook" element={<RebookPage />} />
+                <Route path="discover" element={<DiscoveryPage />} />
+                <Route path="providers/:id" element={<ProfilePage />} />
+                <Route path="book/:id" element={<CreateBooking />} />
+                <Route path="bookings" element={<BookingsPage />} />
+                <Route path="bookings/:id" element={<BookingDetail />} />
+              </Route>
             </Route>
             <Route element={<AuthGuard role="PROVIDER" />}>
               <Route element={<PortalLayout />}>

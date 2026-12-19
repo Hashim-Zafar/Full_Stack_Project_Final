@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
+import type { FamilyMember } from "./customer-types";
+import { useFavorites } from "./shared/favorites-context";
 import { MapPin, Search as SearchIcon } from "lucide-react";
 import { useResource } from "../../api/use-resource";
 import { query } from "../../api/client";
@@ -16,9 +19,23 @@ import { ProviderCard } from "./provider-card";
 import { searchQuery, useSearchState, validSearch } from "./search-state";
 export function DiscoveryPage() {
   const { state, setState } = useSearchState();
-  const [draft, setDraft] = useState<Search>(state),
-    [submitted, setSubmitted] = useState(!!state.serviceId),
-    [locationOpen, setLocationOpen] = useState(!state.serviceId),
+  const location = useLocation();
+  const family = (location.state as { family?: FamilyMember } | null)?.family;
+  const favorites = useFavorites();
+  const [draft, setDraft] = useState<Search>(
+      family
+        ? {
+            ...state,
+            city: family.city,
+            latitude: family.latitude,
+            longitude: family.longitude,
+            address: family.address,
+            addressId: undefined,
+          }
+        : state,
+    ),
+    [submitted, setSubmitted] = useState(!!state.serviceId && !family),
+    [locationOpen, setLocationOpen] = useState(!state.serviceId || !!family),
     [distance, setDistance] = useState(10),
     [budget, setBudget] = useState(""),
     [rating, setRating] = useState(""),
@@ -58,7 +75,11 @@ export function DiscoveryPage() {
       <section className="search-hero">
         <div className="container">
           <h1>Find someone you trust</h1>
-          <p>Verified professionals in Islamabad and Rawalpindi.</p>
+          <p>
+            {family
+              ? "Finding help for " + family.name
+              : "Verified professionals in Islamabad and Rawalpindi."}
+          </p>
           <div className="search-fields">
             <label>
               Service
@@ -195,6 +216,7 @@ export function DiscoveryPage() {
               : "Recommended providers"}
           </h2>
           <ErrorBox message={providers.error} retry={providers.reload} />
+          <ErrorBox message={favorites.error} retry={favorites.reload} />
           {providers.loading ? (
             <Loading />
           ) : !submitted ? (
@@ -204,7 +226,12 @@ export function DiscoveryPage() {
           ) : providers.data?.items.length ? (
             <>
               {providers.data.items.map((p) => (
-                <ProviderCard key={p.id} provider={p} search={state} />
+                <ProviderCard
+                  key={p.id}
+                  provider={p}
+                  search={state}
+                  family={family}
+                />
               ))}
               <Pagination
                 page={page}

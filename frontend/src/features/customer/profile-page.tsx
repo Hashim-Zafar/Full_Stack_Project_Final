@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
+import { FavoriteButton } from "./shared/favorite-button";
+import { useFavorites } from "./shared/favorites-context";
+import type { FamilyMember } from "./customer-types";
 import { useResource } from "../../api/use-resource";
 import {
   Card,
@@ -14,6 +17,9 @@ import type { Provider, Review, Page } from "../../types/api";
 import { money, date, label } from "../../utils/format";
 import { useSearchState, serialize } from "./search-state";
 export function ProfilePage() {
+  const location = useLocation();
+  const family = (location.state as { family?: FamilyMember } | null)?.family;
+  const favorites = useFavorites();
   const { id } = useParams(),
     { state } = useSearchState(),
     [selected, setSelected] = useState(state.serviceId),
@@ -38,7 +44,9 @@ export function ProfilePage() {
     o = p.offerings.find((x) => x.serviceId === selected) || p.offerings[0];
   return (
     <main className="container stack">
-      <Link to={"/discover?" + serialize(state)}>← Back to results</Link>
+      <Link to={"/discover?" + serialize(state)} state={{ family }}>
+        ← Back to results
+      </Link>
       <div className="split">
         <div className="stack">
           <section className="dark-card">
@@ -46,14 +54,15 @@ export function ProfilePage() {
               <Avatar name={p.name} large />
               <div>
                 <Verified />
-                <h1>{p.name}</h1>
+                <h1>{p.businessName || p.name}</h1>
                 <p>
                   {p.experienceYears} years experience ·{" "}
                   {p.city ? label(p.city) : "City unspecified"} ·{" "}
                   {p.isOnline ? "Online" : "Offline"}
                 </p>
                 <p>
-                  ★ {p.rating ?? "Not yet rated"} · {p.reviewCount} reviews
+                  ★ {p.rating ?? "Not yet rated"} · {p.reviewCount} reviews ·{" "}
+                  {p.completedJobs ?? 0} completed jobs
                 </p>
               </div>
             </div>
@@ -121,6 +130,8 @@ export function ProfilePage() {
         </div>
         <aside className="stack sticky">
           <Card className="outlined">
+            <FavoriteButton id={p.id} text />
+            <ErrorBox message={favorites.error} retry={favorites.reload} />
             <h2>Book {p.name.split(" ")[0]}</h2>
             <label>
               Service
@@ -147,6 +158,7 @@ export function ProfilePage() {
                 </p>
                 <Link
                   className="btn lime full"
+                  state={{ family }}
                   to={
                     "/book/" +
                     id +

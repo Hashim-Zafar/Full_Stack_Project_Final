@@ -3,13 +3,17 @@ import { MapPin, Star, ArrowUpRight } from "lucide-react";
 import { Card, Avatar, Verified } from "../../components/ui";
 import type { Provider, Search } from "../../types/api";
 import { money, label } from "../../utils/format";
+import { FavoriteButton } from "./shared/favorite-button";
+import type { FamilyMember } from "./customer-types";
 import { serialize } from "./search-state";
 export function ProviderCard({
   provider: p,
   search,
+  family,
 }: {
   provider: Provider;
   search: Search;
+  family?: FamilyMember;
 }) {
   const o =
     p.offerings.find((o) => o.serviceId === search.serviceId) || p.offerings[0];
@@ -19,7 +23,7 @@ export function ProviderCard({
         <div className="row align-start">
           <Avatar name={p.name} large />
           <div>
-            <h2>{p.name}</h2>
+            <h2>{p.businessName || p.name}</h2>
             <div className="row wrap">
               <Verified />
               <span className="chip">
@@ -31,7 +35,8 @@ export function ProviderCard({
               {p.rating === null
                 ? "Not yet rated"
                 : p.rating + " (" + p.reviewCount + " reviews)"}{" "}
-              · {p.experienceYears} years experience
+              · {p.experienceYears} years experience · {p.completedJobs ?? 0}{" "}
+              completed jobs
             </div>
           </div>
         </div>
@@ -78,10 +83,12 @@ export function ProviderCard({
           </div>
         </details>
       )}
-      <div className="row end">
+      <div className="row end wrap">
+        <FavoriteButton id={p.id} />
         <Link
           className="btn lime"
           to={"/providers/" + p.id + "?" + serialize(search)}
+          state={{ family }}
         >
           View profile <ArrowUpRight size={16} />
         </Link>

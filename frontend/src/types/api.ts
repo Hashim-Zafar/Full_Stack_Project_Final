@@ -43,6 +43,9 @@ export interface Offering {
   maxPrice: number | null;
 }
 export interface Provider {
+  businessName?: string | null;
+  businessType?: "INDEPENDENT" | "TEAM";
+  completedJobs?: number;
   id: string;
   name: string;
   description: string;
@@ -93,6 +96,7 @@ export interface History {
   note: string | null;
 }
 export interface Booking {
+  familyMemberId?: string | null;
   id: string;
   status: Status;
   description: string;
@@ -152,6 +156,7 @@ export interface Dispute {
   resolution: string | null;
 }
 export interface Notification {
+  type?: string;
   id: string;
   requestId: string | null;
   message: string;

@@ -1,3 +1,5 @@
+import { ReceiptButton } from "../customer/shared/receipt-button";
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useResource } from "../../api/use-resource";
@@ -116,9 +118,27 @@ export function BookingDetail({ role = "CUSTOMER" }: { role?: Role }) {
               ? "My jobs"
               : "All bookings"}
         </Link>
-        <button className="btn ghost" onClick={refresh}>
-          Refresh status
-        </button>
+        <div className="row wrap">
+          {role === "CUSTOMER" &&
+            [
+              "SETTLED",
+              "COMPLETED",
+              "CANCELLED",
+              "EXPIRED",
+              "REJECTED",
+              "DISPUTED",
+            ].includes(b.status) && (
+              <Link className="btn ghost" to={"/bookings/" + b.id + "/rebook"}>
+                <RotateCcw size={16} /> Book again
+              </Link>
+            )}
+          {role === "CUSTOMER" && b.status === "SETTLED" && (
+            <ReceiptButton id={b.id} />
+          )}
+          <button className="btn ghost" onClick={refresh}>
+            Refresh status
+          </button>
+        </div>
       </div>
       {loc.state?.notice && (
         <div role="status" className="soft">
