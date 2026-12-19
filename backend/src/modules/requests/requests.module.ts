@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { AppointmentReminderService } from './services/appointment-reminder.service';
 import { RequestAssignmentController } from './controllers/request-assignment.controller';
 import { RequestAttachmentsController } from './controllers/request-attachments.controller';
 import { RequestLifecycleController } from './controllers/request-lifecycle.controller';
@@ -22,6 +23,7 @@ import { RequestStatusService } from './services/request-status.service';
     RequestAttachmentsController,
   ],
   providers: [
+    AppointmentReminderService,
     RequestAccessService,
     RequestStatusService,
     RequestAssignmentService,

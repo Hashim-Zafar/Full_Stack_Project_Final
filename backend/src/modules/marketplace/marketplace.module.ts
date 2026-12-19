@@ -1,3 +1,4 @@
+import { CustomerModule } from '../customer/customer.module';
 import { Global, Module } from '@nestjs/common';
 import { ProviderEligibilityService } from '../providers/services/provider-eligibility.service';
 import { AuditModule } from '../audit/audit.module';
@@ -24,6 +25,7 @@ import { ProviderEmployeesModule } from '../provider-employees/provider-employee
     DiscoveryModule,
     RecommendationsModule,
     AdminModule,
+    CustomerModule,
   ],
   providers: [ProviderEligibilityService],
   exports: [ProviderEligibilityService],

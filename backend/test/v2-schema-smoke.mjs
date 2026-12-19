@@ -85,7 +85,7 @@ try {
   db = new DataSource(options);
   await db.initialize();
   const applied = await db.runMigrations();
-  assert.equal(applied.length, mode === 'upgrade' ? 2 : 3);
+  assert.equal(applied.length, mode === 'upgrade' ? 3 : 4);
   assert.equal((await db.runMigrations()).length, 0, 'migration re-run should do nothing');
   if (!data) data = await fixtures();
   const { admin, p1, profile1, profile2, service, request } = data;
@@ -171,12 +171,10 @@ try {
     '23503',
   );
   await db.getRepository(ServiceRequest).update(request.id, { assignedEmployeeId: own.id });
-  const assigned = await db
-    .getRepository(ServiceRequest)
-    .findOneOrFail({
-      where: { id: request.id },
-      relations: { assignedEmployee: true, provider: true },
-    });
+  const assigned = await db.getRepository(ServiceRequest).findOneOrFail({
+    where: { id: request.id },
+    relations: { assignedEmployee: true, provider: true },
+  });
   assert.equal(assigned.assignedEmployee.id, own.id);
   assert.equal(assigned.provider.id, profile1.id);
   await db.query('INSERT INTO employee_services(employee_id,service_id) VALUES($1,$2)', [
@@ -219,14 +217,15 @@ try {
     mode,
     'additive schema, migration idempotence, legacy data, application review, hidden fields, employee ownership, schedule checks and outbox uniqueness',
   );
-  // Only after checking the DB was initially blank, demonstrate both new migrations can be reverted and re-applied.
+  // Only after checking the DB was initially blank, demonstrate all three additive migrations can be reverted and re-applied.
+  await db.undoLastMigration();
   await db.undoLastMigration();
   await db.undoLastMigration();
   assert.equal(
     (await row('SELECT status FROM service_requests WHERE id=$1', [request.id])).status,
     'REQUESTED',
   );
-  assert.equal((await db.runMigrations()).length, 2);
+  assert.equal((await db.runMigrations()).length, 3);
   assert.equal(
     (await row('SELECT business_type FROM provider_profiles WHERE id=$1', [profile1.id]))
       .business_type,

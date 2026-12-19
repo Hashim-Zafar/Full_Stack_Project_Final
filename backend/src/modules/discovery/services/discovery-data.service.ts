@@ -7,7 +7,7 @@ import { DiscoveryQuery } from '../dto/discovery.query';
 @Injectable()
 export class DiscoveryDataService {
   constructor(private readonly db: DataSource) {}
-  async offerings(query: DiscoveryQuery, providerId?: string) {
+  async offerings(query: DiscoveryQuery, providerId?: string, providerIds?: string[]) {
     const qb = this.db
       .getRepository(ProviderService)
       .createQueryBuilder('offer')
@@ -18,6 +18,10 @@ export class DiscoveryDataService {
       .where('provider.verificationStatus = :verified', { verified: VerificationStatus.APPROVED })
       .andWhere('account.accountStatus = :active', { active: AccountStatus.ACTIVE })
       .andWhere('service.isActive = true AND category.isActive = true');
+    if (providerIds) {
+      if (!providerIds.length) return [];
+      qb.andWhere('provider.id IN (:...providerIds)', { providerIds });
+    }
     if (providerId) qb.andWhere('provider.id = :providerId', { providerId });
     // Twin cities: with coordinates, distance + service radius decide (in DiscoveryService);
     // city equality is only a fallback filter for searches without coordinates.
@@ -37,6 +41,21 @@ export class DiscoveryDataService {
       });
     if (query.onlineOnly) qb.andWhere('provider.isOnline = true');
     return qb.getMany();
+  }
+  async completedCounts(ids: string[]) {
+    if (!ids.length) return new Map<string, number>();
+    const rows = await this.db
+      .getRepository(ServiceRequest)
+      .createQueryBuilder('job')
+      .select('job.providerId', 'id')
+      .addSelect('COUNT(*)', 'count')
+      .where('job.providerId IN (:...ids)', { ids })
+      .andWhere('job.status IN (:...statuses)', {
+        statuses: [RequestStatus.COMPLETED, RequestStatus.SETTLED],
+      })
+      .groupBy('job.providerId')
+      .getRawMany<{ id: string; count: string }>();
+    return new Map(rows.map((row) => [row.id, Number(row.count)]));
   }
   async ratings(ids: string[]) {
     if (!ids.length) return new Map<string, { rating: number; count: number }>();

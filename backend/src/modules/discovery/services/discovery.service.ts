@@ -18,7 +18,11 @@ export class DiscoveryService {
     private readonly data: DiscoveryDataService,
     private readonly capacity: CapacitySnapshotService,
   ) {}
-  async candidates(query: DiscoveryQuery, providerId?: string): Promise<ProviderResult[]> {
+  async candidates(
+    query: DiscoveryQuery,
+    providerId?: string,
+    providerIds?: string[],
+  ): Promise<ProviderResult[]> {
     if ((query.latitude === undefined) !== (query.longitude === undefined))
       throw new BadRequestException('Latitude and longitude must be supplied together');
     if (
@@ -32,9 +36,12 @@ export class DiscoveryService {
       throw new BadRequestException('Immediate requests cannot have scheduledAt');
     const now = new Date();
     const when = query.scheduledAt ? parseFutureSchedule(query.scheduledAt, now) : null;
-    const rows = await this.data.offerings(query, providerId);
+    const rows = await this.data.offerings(query, providerId, providerIds);
     const ids = [...new Set(rows.map((r) => r.providerId))];
-    const ratings = await this.data.ratings(ids);
+    const [ratings, completed] = await Promise.all([
+      this.data.ratings(ids),
+      this.data.completedCounts(ids),
+    ]);
     const requestedTime = when ?? (query.requestType === RequestType.IMMEDIATE ? now : null);
     // Same snapshot + rule as request creation and acceptance (ProviderCapacityService).
     const snapshot = await this.capacity.load(ids, now);
@@ -85,6 +92,7 @@ export class DiscoveryService {
           isOnline: p.isOnline,
           rating: rating ? Number(rating.rating.toFixed(2)) : null,
           reviewCount: rating?.count ?? 0,
+          completedJobs: completed.get(p.id) ?? 0,
           distanceKm: distance === null ? null : Number(distance.toFixed(1)),
           offerings: [],
         };

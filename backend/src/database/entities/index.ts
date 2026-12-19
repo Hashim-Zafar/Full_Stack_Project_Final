@@ -52,7 +52,14 @@ export { EmployeeAvailability };
 import { EmployeeTimeOff } from './employee-time-off.entity';
 export { EmployeeTimeOff };
 
+import { FamilyMember } from './family-member.entity';
+export { FamilyMember };
+import { FavoriteProvider } from './favorite-provider.entity';
+export { FavoriteProvider };
+
 export const ENTITIES = [
+  FamilyMember,
+  FavoriteProvider,
   User,
   ProviderProfile,
   ProviderDocument,

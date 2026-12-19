@@ -8,6 +8,7 @@ const subjects: Record<string, string> = {
   REQUEST_CREATED: 'New service request',
   REQUEST_ACCEPTED: 'Service request accepted',
   REQUEST_EMPLOYEE_CHANGED: 'Your assigned service professional changed',
+  APPOINTMENT_REMINDER: 'Your scheduled appointment is coming up',
   REQUEST_REJECTED: 'Service request declined',
   REQUEST_STATUS_CHANGED: 'Booking status updated',
   REQUEST_CANCELLED: 'Booking cancelled',
@@ -39,6 +40,8 @@ export function renderEmail(row: EmailOutbox): OutboundEmail {
   if (row.eventType === 'PROVIDER_VERIFICATION_CHANGED' && typeof payload.status === 'string')
     message =
       'Your provider verification status is now ' + payload.status + '. Sign in for details.';
+  if (row.eventType === 'APPOINTMENT_REMINDER')
+    message = 'Your scheduled service appointment is due within an hour. Sign in for details.';
   if (row.eventType === 'PAYMENT_SETTLED')
     message = 'A demonstration settlement was recorded. No real money was transferred.';
   const reason =

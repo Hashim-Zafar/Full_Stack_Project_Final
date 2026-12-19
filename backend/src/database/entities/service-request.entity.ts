@@ -61,6 +61,11 @@ export class ServiceRequest extends BaseEntity {
   @JoinColumn({ name: 'address_id' })
   address!: Address | null;
 
+  @Column({ name: 'family_member_id', type: 'uuid', nullable: true })
+  familyMemberId!: string | null;
+  @Column({ name: 'reminder_sent_at', type: 'timestamptz', nullable: true })
+  reminderSentAt!: Date | null;
+
   @Column({ name: 'recipient_name', type: 'text' })
   recipientName!: string;
 

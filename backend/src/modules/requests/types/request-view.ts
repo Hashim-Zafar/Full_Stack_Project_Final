@@ -29,6 +29,7 @@ export interface RequestView {
   customer: PersonSummary | null;
   provider: { id: string; user: PersonSummary | null } | null;
   service: { id: string; name: string } | null;
+  familyMemberId?: string | null;
   assignedEmployeeId?: string | null;
   assignedEmployee: AssignedEmployeeView | null;
 }

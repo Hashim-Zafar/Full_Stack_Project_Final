@@ -4,6 +4,7 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { UserRole } from '../../../common/enums';
 import { AuthenticatedUser } from '../../../common/interfaces/authenticated-user';
+import { toRequestMutationView } from '../helpers/request-view.helper';
 import { AssignEmployeeDto } from '../dto/assign-employee.dto';
 import { RequestAssignmentService } from '../services/request-assignment.service';
 
@@ -15,11 +16,14 @@ export class RequestAssignmentController {
 
   @Patch()
   @Roles(UserRole.PROVIDER)
-  reassign(
+  async reassign(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AssignEmployeeDto,
   ) {
-    return this.assignments.reassign(user, id, dto.employeeId);
+    return toRequestMutationView(
+      await this.assignments.reassign(user, id, dto.employeeId),
+      user.role,
+    );
   }
 }

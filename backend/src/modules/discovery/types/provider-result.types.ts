@@ -25,6 +25,7 @@ export interface ProviderResult {
   isOnline: boolean;
   rating: number | null;
   reviewCount: number;
+  completedJobs?: number;
   distanceKm: number | null;
   offerings: OfferingResult[];
 }

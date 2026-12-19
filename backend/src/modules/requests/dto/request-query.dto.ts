@@ -13,4 +13,6 @@ export class RequestQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID()
   employeeId?: string;
+
+  @IsOptional() @IsUUID() familyMemberId?: string;
 }

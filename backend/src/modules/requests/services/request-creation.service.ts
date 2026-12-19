@@ -4,9 +4,9 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, IsNull } from 'typeorm';
 import { RequestStatus, RequestType } from '../../../common/enums';
-import { Address, ProviderProfile, ServiceRequest } from '../../../database/entities';
+import { Address, FamilyMember, ProviderProfile, ServiceRequest } from '../../../database/entities';
 import { parseFutureSchedule } from '../../../common/helpers/schedule';
 import { NotificationType } from '../../notifications/enums/notification-type.enum';
 import { NotificationsService } from '../../notifications/services/notifications.service';
@@ -30,6 +30,13 @@ export class RequestCreationService {
     const durationMinutes = dto.durationMinutes ?? DEFAULT_DURATION_MINUTES;
 
     return this.db.transaction(async (manager) => {
+      const family = dto.familyMemberId
+        ? await manager.getRepository(FamilyMember).findOne({
+            where: { id: dto.familyMemberId, customerId, archivedAt: IsNull() },
+            lock: { mode: 'pessimistic_read' },
+          })
+        : null;
+      if (dto.familyMemberId && !family) throw new NotFoundException('Family member not found');
       if (dto.addressId) {
         const owned = await manager
           .getRepository(Address)
@@ -65,8 +72,9 @@ export class RequestCreationService {
           providerId: dto.providerId,
           serviceId: dto.serviceId,
           addressId: dto.addressId ?? null,
-          recipientName: dto.recipientName.trim(),
-          recipientPhone: dto.recipientPhone?.trim() || null,
+          familyMemberId: family?.id ?? null,
+          recipientName: family?.name ?? dto.recipientName.trim(),
+          recipientPhone: family ? family.phone : dto.recipientPhone?.trim() || null,
           serviceAddress: dto.serviceAddress.trim(),
           city: dto.city,
           latitude: dto.latitude,

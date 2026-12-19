@@ -35,6 +35,11 @@ export class RequestQueryService {
     if (user.role === UserRole.CUSTOMER) where.customerId = user.id;
     if (user.role === UserRole.PROVIDER)
       where.providerId = await this.access.getProviderProfileId(user.id);
+    if (query.familyMemberId) {
+      if (user.role !== UserRole.CUSTOMER)
+        throw new BadRequestException('Family filter is customer-only');
+      where.familyMemberId = query.familyMemberId;
+    }
     if (query.employeeId) {
       if (user.role === UserRole.CUSTOMER)
         throw new BadRequestException('employeeId filter is not available to customers');

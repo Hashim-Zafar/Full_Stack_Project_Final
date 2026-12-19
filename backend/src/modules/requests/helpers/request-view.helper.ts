@@ -30,7 +30,9 @@ export function toRequestView(request: ServiceRequest, viewerRole: UserRole): Re
       ? { id: request.provider.id, user: person(request.provider.user) }
       : null,
     service: request.service ? { id: request.service.id, name: request.service.name } : null,
-    ...(customerView ? {} : { assignedEmployeeId: request.assignedEmployeeId }),
+    ...(customerView
+      ? { familyMemberId: request.familyMemberId }
+      : { assignedEmployeeId: request.assignedEmployeeId }),
     assignedEmployee: employeeView(request, customerView),
   };
 }
@@ -45,6 +47,8 @@ function employeeView(request: ServiceRequest, customerView: boolean): AssignedE
 /** Mutation endpoints keep the existing scalar response shape without exposing staff IDs to customers. */
 export function toRequestMutationView(request: ServiceRequest, viewerRole: UserRole) {
   const view: Partial<ServiceRequest> = { ...request };
+  delete view.reminderSentAt;
+  if (viewerRole !== UserRole.CUSTOMER) delete view.familyMemberId;
   if (viewerRole === UserRole.CUSTOMER) {
     delete view.assignedEmployeeId;
     delete view.assignedEmployee;

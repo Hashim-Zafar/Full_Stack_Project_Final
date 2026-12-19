@@ -39,6 +39,11 @@ export class CreateRequestDto {
   @IsUUID()
   addressId?: string;
 
+  @ApiPropertyOptional({ description: 'Optional saved family profile owned by the customer' })
+  @IsOptional()
+  @IsUUID()
+  familyMemberId?: string;
+
   @ApiProperty({ description: 'Person receiving the service (the customer or a family member)' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
