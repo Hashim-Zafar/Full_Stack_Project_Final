@@ -2,6 +2,10 @@
 
 Backend first. Do not implement frontend until API integration is complete.
 
+## V2 active contract
+
+Read [docs/v2-upgrade-contract.md](docs/v2-upgrade-contract.md) first. It supersedes conflicting v1 ownership/API/schema rules for this upgrade. Start both feature branches from the coordinated schema-only foundation commit after it is available; backend first, keep changes scoped, no independent merges to main. Original v1 constraints remain where not overridden.
+
 ## Original backend ownership
 - ChatGPT: shared foundation, database entities/migrations, auth, users, providers, service catalog, addresses, availability, discovery, recommendations, uploads infrastructure, admin/audit. Branch: backend/marketplace-core.
 - Claude: service requests, quotations, payments, messaging, notifications, reviews, disputes and transaction analytics. Branch: backend/service-workflow.
