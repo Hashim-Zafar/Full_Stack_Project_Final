@@ -184,14 +184,20 @@ export function CreateBooking() {
             provider.error || "Choose a service on the provider profile first."
           }
         />
-        <Link to={"/providers/" + id + "?" + serialize(state)}>
+        <Link
+          to={"/providers/" + id + "?" + serialize(state)}
+          state={{ family: selectedFamily }}
+        >
           Back to profile
         </Link>
       </main>
     );
   return (
     <main className="container stack">
-      <Link to={"/providers/" + id + "?" + serialize(state)}>
+      <Link
+        to={"/providers/" + id + "?" + serialize(state)}
+        state={{ family: selectedFamily }}
+      >
         ← {p.name}'s profile
       </Link>
       <h1>Book {o.name.toLowerCase()}</h1>

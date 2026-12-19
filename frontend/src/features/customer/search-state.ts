@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import type { Search, Location } from "../../types/api";
 import { karachiIso } from "../../utils/format";
 export const defaultSearch: Search = {
@@ -13,6 +13,7 @@ export const defaultSearch: Search = {
 };
 export function useSearchState() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
   let saved: Partial<Location> = {};
   try {
     saved = JSON.parse(
@@ -39,7 +40,7 @@ export function useSearchState() {
         "marketplace.searchLocation",
         JSON.stringify({ city, latitude, longitude, address, addressId }),
       );
-      setParams(serialize(s), { replace: true });
+      setParams(serialize(s), { replace: true, state: location.state });
     },
   };
 }
