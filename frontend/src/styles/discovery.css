@@ -1,0 +1,116 @@
+.search-hero {
+  background: var(--ink);
+  color: var(--paper);
+}
+.search-hero .container {
+  padding-bottom: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.search-fields {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr 1fr;
+  align-items: start;
+  gap: 14px;
+}
+.search-fields label {
+  color: #d7ddd2;
+}
+.search-fields .btn {
+  grid-column: 1/-1;
+  justify-self: end;
+}
+.light-panel {
+  color: var(--ink);
+  background: #fff;
+  border-radius: 16px;
+  padding: 14px;
+}
+.light-panel label {
+  color: var(--ink);
+}
+.match {
+  background: var(--lime);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  min-width: 88px;
+  flex: none;
+}
+.match strong {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 23px;
+}
+.match small {
+  font-size: 11px;
+}
+.details-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-block: 1px solid var(--border);
+  padding: 12px 0;
+  font-size: 13px;
+}
+.details-strip span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.provider-card h2 {
+  margin-bottom: 6px;
+}
+.provider-card .row.muted {
+  margin-top: 7px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.score-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+progress {
+  width: 100%;
+  accent-color: #7dab21;
+}
+
+.location-field {
+  gap: 6px;
+}
+.location-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  font-size: 14px;
+}
+.location-trigger span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.location-trigger small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.location-field .light-panel {
+  margin-top: 4px;
+}

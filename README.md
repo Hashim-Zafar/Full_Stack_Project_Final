@@ -47,4 +47,8 @@ Use a fresh demo database; the smoke script creates and modifies fictional accou
 
 ## Integrated backend
 
-The marketplace and service workflow implementations are integrated on main. The original feature branches backend/marketplace-core and backend/service-workflow remain available for history. No frontend is included yet. See AGENTS.md, docs/project-contract.md, docs/database.md, docs/marketplace-core.md, docs/claude-workflow-report.md, and docs/backend-integration.md for API and integration details. All payments and verification documents are for demonstration only.
+The marketplace and service workflow implementations are integrated on main. The original feature branches backend/marketplace-core and backend/service-workflow remain available for history. The customer frontend is implemented in frontend/; the provider and admin portals remain pending. See AGENTS.md, docs/project-contract.md, docs/database.md, docs/marketplace-core.md, docs/claude-workflow-report.md, and docs/backend-integration.md for API and integration details. All payments and verification documents are for demonstration only.
+
+## Customer frontend
+
+See [frontend/README.md](frontend/README.md) for setup and scope. Run the backend first, then from frontend/ run `npm ci`, `cp .env.example .env`, and `npm run dev`. Open http://localhost:5173.
