@@ -1,0 +1,9 @@
+# Claude: implementation handoff
+
+You are collaborating with ChatGPT on the university Full_Stack_Project_Final repository. Work on branch backend/service-workflow from the foundation already on main. First read AGENTS.md, docs/project-contract.md and docs/database.md. Inspect actual shared entities/enums, auth decorators and ProviderEligibilityService. Foundation has been initialized; do not scaffold a second backend.
+
+Implement backend only: service requests (immediate/scheduled/family recipient, eligibility and conflict checks, state history), versioned itemized quotations with customer approvals/revisions, request attachments, simulated payments and 5% commission, scoped messaging/notifications, reviews, disputes, provider and transaction-admin analytics. No frontend, real payments or automatic dispatch. Use existing TypeORM entity classes. Import modules into your WorkflowModule. Use CurrentUser and Roles; never rely on role alone for resource ownership. Global access guard is active. Keep files cohesive and short; see AGENTS.md. Use shared database and provider eligibility contracts, plus safe local files for request attachments; coordinate changes if shared infrastructure needed.
+
+Work in independent commits, test lifecycle, quotation server-side totals/versioning, role/ownership, payment idempotency and double booking. Run npm ci, npm run build, npm run lint and npm test from backend. If using local Postgres, follow README and seed fictional providers. Never commit .env or credentials. Do not modify main or ChatGPT-owned modules or shared dependencies/entities/migrations without coordination. Report exact branch, commits, endpoints, test results and any blockers instead of claiming untested functionality.
+
+Prioritize request and quotation workflow, payment, then communication/reviews/disputes/analytics. Commit and push your feature branch; do not merge. 

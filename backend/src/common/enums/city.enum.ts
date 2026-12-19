@@ -1,0 +1,4 @@
+export enum City {
+  ISLAMABAD = 'ISLAMABAD',
+  RAWALPINDI = 'RAWALPINDI',
+}
