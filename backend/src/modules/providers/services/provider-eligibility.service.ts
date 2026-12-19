@@ -1,12 +1,18 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
-import { AccountStatus, VerificationStatus } from '../../../common/enums';
-import { ProviderAvailability, ProviderService } from '../../../database/entities';
-import { fitsWeeklyHours } from '../helpers/weekly-coverage';
+import { RequestType } from '../../../common/enums';
+import { ProviderCapacityService } from '../../provider-capacity/services/provider-capacity.service';
 
+/**
+ * Backwards-compatible facade (v1 signature). Delegates to the shared capacity rule, so
+ * workforce, schedule, leave and conflict checks are identical to discovery and acceptance.
+ */
 @Injectable()
 export class ProviderEligibilityService {
-  constructor(private readonly db: DataSource) {}
+  constructor(
+    private readonly db: DataSource,
+    private readonly capacity: ProviderCapacityService,
+  ) {}
 
   async assertCanAcceptRequest(
     providerId: string,
@@ -15,33 +21,15 @@ export class ProviderEligibilityService {
     durationMinutes = 60,
     manager: EntityManager = this.db.manager,
   ): Promise<void> {
-    const offering = await manager.getRepository(ProviderService).findOne({
-      where: { providerId, serviceId },
-      relations: { provider: { user: true }, service: { category: true } },
-    });
-    if (!offering) throw new NotFoundException('Provider does not offer this service');
-    const { provider, service } = offering;
-    if (
-      provider.verificationStatus !== VerificationStatus.APPROVED ||
-      provider.user.accountStatus !== AccountStatus.ACTIVE ||
-      !service.isActive ||
-      !service.category.isActive
-    )
-      throw new ConflictException('Provider or service unavailable');
-    if (!scheduledAt) {
-      if (!provider.isOnline) throw new ConflictException('Provider is offline');
-      return;
-    }
-    if (
-      !Number.isFinite(scheduledAt.getTime()) ||
-      !Number.isInteger(durationMinutes) ||
-      durationMinutes < 15 ||
-      durationMinutes > 480
-    )
-      throw new ConflictException('Invalid scheduled time or duration');
-    // Caller performs the future-time and overlap checks in its request transaction.
-    const slots = await manager.getRepository(ProviderAvailability).findBy({ providerId });
-    if (!fitsWeeklyHours(slots, scheduledAt, durationMinutes))
-      throw new ConflictException('Outside provider working hours');
+    await this.capacity.assertAvailable(
+      {
+        providerId,
+        serviceId,
+        requestType: scheduledAt ? RequestType.SCHEDULED : RequestType.IMMEDIATE,
+        start: scheduledAt ?? null,
+        durationMinutes,
+      },
+      manager,
+    );
   }
 }

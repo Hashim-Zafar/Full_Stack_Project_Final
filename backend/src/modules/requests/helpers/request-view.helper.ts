@@ -1,11 +1,13 @@
+import { UserRole } from '../../../common/enums';
 import { ServiceRequest, User } from '../../../database/entities';
-import { PersonSummary, RequestView } from '../types/request-view';
+import { AssignedEmployeeView, PersonSummary, RequestView } from '../types/request-view';
 
 const person = (user: User | undefined | null): PersonSummary | null =>
   user ? { id: user.id, name: user.name, phone: user.phone } : null;
 
 /** Shapes a request for participants, exposing only names and phones of the people involved. */
-export function toRequestView(request: ServiceRequest): RequestView {
+export function toRequestView(request: ServiceRequest, viewerRole: UserRole): RequestView {
+  const customerView = viewerRole === UserRole.CUSTOMER;
   return {
     id: request.id,
     status: request.status,
@@ -28,5 +30,14 @@ export function toRequestView(request: ServiceRequest): RequestView {
       ? { id: request.provider.id, user: person(request.provider.user) }
       : null,
     service: request.service ? { id: request.service.id, name: request.service.name } : null,
+    ...(customerView ? {} : { assignedEmployeeId: request.assignedEmployeeId }),
+    assignedEmployee: employeeView(request, customerView),
   };
+}
+
+function employeeView(request: ServiceRequest, customerView: boolean): AssignedEmployeeView | null {
+  const employee = request.assignedEmployee;
+  if (!employee) return null;
+  if (customerView) return { firstName: employee.name.trim().split(/\s+/)[0] };
+  return { id: employee.id, name: employee.name };
 }

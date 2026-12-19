@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource, FindOptionsWhere } from 'typeorm';
 import { UserRole } from '../../../common/enums';
 import { AuthenticatedUser } from '../../../common/interfaces/authenticated-user';
@@ -11,7 +11,12 @@ import { RequestView } from '../types/request-view';
 import { RequestAccessService } from './request-access.service';
 import { RequestStatusService } from './request-status.service';
 
-const VIEW_RELATIONS = { customer: true, provider: { user: true }, service: true } as const;
+const VIEW_RELATIONS = {
+  customer: true,
+  provider: { user: true },
+  service: true,
+  assignedEmployee: true,
+} as const;
 
 @Injectable()
 export class RequestQueryService {
@@ -30,6 +35,11 @@ export class RequestQueryService {
     if (user.role === UserRole.CUSTOMER) where.customerId = user.id;
     if (user.role === UserRole.PROVIDER)
       where.providerId = await this.access.getProviderProfileId(user.id);
+    if (query.employeeId) {
+      if (user.role === UserRole.CUSTOMER)
+        throw new BadRequestException('employeeId filter is not available to customers');
+      where.assignedEmployeeId = query.employeeId;
+    }
 
     const [items, total] = await this.db.getRepository(ServiceRequest).findAndCount({
       where,
@@ -38,7 +48,11 @@ export class RequestQueryService {
       skip: toSkip(query),
       take: query.limit,
     });
-    return toPage(items.map(toRequestView), total, query);
+    return toPage(
+      items.map((item) => toRequestView(item, user.role)),
+      total,
+      query,
+    );
   }
 
   async getDetails(user: AuthenticatedUser, requestId: string) {
@@ -47,6 +61,6 @@ export class RequestQueryService {
       .getRepository(ServiceRequest)
       .findOneOrFail({ where: { id: requestId }, relations: VIEW_RELATIONS });
     const history = await this.statuses.history(this.db.manager, requestId);
-    return { ...toRequestView(request), history };
+    return { ...toRequestView(request, user.role), history };
   }
 }

@@ -1,6 +1,15 @@
-import { ProviderAvailability } from '../../../database/entities';
+/** Any weekly slot shape: provider hours and employee hours share this rule (Asia/Karachi). */
+export interface WeeklyHoursSlot {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
 
-export function fitsWeeklyHours(hours: ProviderAvailability[], date: Date, duration: number) {
+export function fitsWeeklyHours(
+  hours: ReadonlyArray<WeeklyHoursSlot>,
+  date: Date,
+  duration: number,
+) {
   if (!Number.isFinite(date.getTime()) || !Number.isFinite(duration) || duration <= 0) return false;
   const local = new Date(date.getTime() + 5 * 60 * 60 * 1000);
   const start =

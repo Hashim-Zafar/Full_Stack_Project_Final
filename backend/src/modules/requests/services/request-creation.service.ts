@@ -10,7 +10,7 @@ import { Address, ProviderProfile, ServiceRequest } from '../../../database/enti
 import { parseFutureSchedule } from '../../../common/helpers/schedule';
 import { NotificationType } from '../../notifications/enums/notification-type.enum';
 import { NotificationsService } from '../../notifications/services/notifications.service';
-import { ProviderEligibilityService } from '../../providers/services/provider-eligibility.service';
+import { ProviderCapacityService } from '../../provider-capacity/services/provider-capacity.service';
 import { DEFAULT_DURATION_MINUTES } from '../constants/request-defaults.constants';
 import { CreateRequestDto } from '../dto/create-request.dto';
 import { isWithinServiceRadius } from '../helpers/geo-distance.helper';
@@ -20,7 +20,7 @@ import { RequestStatusService } from './request-status.service';
 export class RequestCreationService {
   constructor(
     private readonly db: DataSource,
-    private readonly eligibility: ProviderEligibilityService,
+    private readonly capacity: ProviderCapacityService,
     private readonly statuses: RequestStatusService,
     private readonly notifications: NotificationsService,
   ) {}
@@ -41,12 +41,16 @@ export class RequestCreationService {
         .findOneBy({ id: dto.providerId });
       if (!provider) throw new NotFoundException('Provider not found');
 
-      // Early feedback for the customer; acceptance re-checks everything under a lock.
-      await this.eligibility.assertCanAcceptRequest(
-        dto.providerId,
-        dto.serviceId,
-        scheduledAt ?? undefined,
-        durationMinutes,
+      // Same capacity rule as discovery. Nothing is reserved yet: acceptance re-checks the
+      // window under the provider lock and is the moment an employee/time slot is taken.
+      await this.capacity.assertAvailable(
+        {
+          providerId: dto.providerId,
+          serviceId: dto.serviceId,
+          requestType: dto.requestType,
+          start: scheduledAt,
+          durationMinutes,
+        },
         manager,
       );
       if (!isWithinServiceRadius(provider, dto))

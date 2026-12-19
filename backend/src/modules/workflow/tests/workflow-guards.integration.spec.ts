@@ -38,13 +38,18 @@ describeWithDb('service workflow guards (PostgreSQL)', () => {
 
     it('rejects scheduled jobs that overlap the running immediate job', async () => {
       const start = new Date(Date.now() + 20 * 60_000).toISOString();
-      const id = await create('customer', {
-        ...busy(),
-        requestType: 'SCHEDULED',
-        scheduledAt: start,
-        durationMinutes: 15,
-      });
-      const res = await api('busyProvider').post(`/requests/${id}/accept`).expect(409);
+      // V2: the overlap is caught when the request is created (same rule as acceptance).
+      const res = await api('customer')
+        .post('/requests')
+        .send(
+          requestBody(ctx.fixtures, {
+            ...busy(),
+            requestType: 'SCHEDULED',
+            scheduledAt: start,
+            durationMinutes: 15,
+          }),
+        )
+        .expect(409);
       expect(res.body.message).toContain('booking during this time');
     });
 

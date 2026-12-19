@@ -5,10 +5,10 @@ import { AuthenticatedUser } from '../../../common/interfaces/authenticated-user
 import { ProviderProfile, ServiceRequest } from '../../../database/entities';
 import { NotificationType } from '../../notifications/enums/notification-type.enum';
 import { NotificationsService } from '../../notifications/services/notifications.service';
-import { ProviderEligibilityService } from '../../providers/services/provider-eligibility.service';
+import { ProviderCapacityService } from '../../provider-capacity/services/provider-capacity.service';
+import { assertEmployeeChoice } from '../helpers/employee-assignment.helper';
 import { isWithinServiceRadius } from '../helpers/geo-distance.helper';
 import { isResponseWindowClosed } from '../helpers/request-status.helper';
-import { BookingConflictService } from './booking-conflict.service';
 import { RequestAccessService } from './request-access.service';
 import { RequestStatusService } from './request-status.service';
 
@@ -19,15 +19,23 @@ export class RequestResponseService {
     private readonly db: DataSource,
     private readonly access: RequestAccessService,
     private readonly statuses: RequestStatusService,
-    private readonly conflicts: BookingConflictService,
-    private readonly eligibility: ProviderEligibilityService,
+    private readonly capacity: ProviderCapacityService,
     private readonly notifications: NotificationsService,
   ) {}
 
-  async accept(user: AuthenticatedUser, requestId: string): Promise<ServiceRequest> {
+  /**
+   * Acceptance is the moment capacity is reserved. Lock order (shared with every employee,
+   * schedule and business mutation): provider profile row, then the request row.
+   * Accepts for one provider run one at a time; different employees can still take
+   * overlapping jobs because conflicts are checked per employee.
+   */
+  async accept(
+    user: AuthenticatedUser,
+    requestId: string,
+    employeeId?: string,
+  ): Promise<ServiceRequest> {
     const providerId = await this.access.getProviderProfileId(user.id);
     const outcome = await this.db.transaction(async (manager) => {
-      // Lock order: provider profile first, then request. Serialises all acceptances per provider.
       const provider = await manager
         .getRepository(ProviderProfile)
         .findOneOrFail({ where: { id: providerId }, lock: { mode: 'pessimistic_write' } });
@@ -47,17 +55,27 @@ export class RequestResponseService {
         );
         return { expired: true as const };
       }
-      await this.eligibility.assertCanAcceptRequest(
-        providerId,
-        request.serviceId,
-        request.scheduledAt ?? undefined,
-        request.durationMinutes,
+      assertEmployeeChoice(provider.businessType, employeeId);
+      await this.capacity.assertAvailable(
+        {
+          providerId,
+          serviceId: request.serviceId,
+          requestType: request.requestType,
+          start: request.scheduledAt,
+          durationMinutes: request.durationMinutes,
+          excludeRequestId: request.id,
+          employeeId,
+          now,
+        },
         manager,
       );
       if (!isWithinServiceRadius(provider, request))
         throw new UnprocessableEntityException('Service address is outside your service area');
-      await this.conflicts.assertNoConflict(manager, request, now);
 
+      request.assignedEmployeeId = employeeId ?? null;
+      await manager
+        .getRepository(ServiceRequest)
+        .update(request.id, { assignedEmployeeId: request.assignedEmployeeId });
       await this.statuses.transition(manager, request, RequestStatus.ACCEPTED, user.id);
       await this.notifications.notify(manager, {
         userId: request.customerId,

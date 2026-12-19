@@ -4,6 +4,7 @@ import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Roles } from '../../../common/decorators/roles.decorator';
 import { UserRole } from '../../../common/enums';
 import { AuthenticatedUser } from '../../../common/interfaces/authenticated-user';
+import { AcceptRequestDto } from '../dto/accept-request.dto';
 import { ReasonDto } from '../dto/reason.dto';
 import { UpdateRequestStatusDto } from '../dto/update-request-status.dto';
 import { RequestLifecycleService } from '../services/request-lifecycle.service';
@@ -21,8 +22,12 @@ export class RequestLifecycleController {
   @Post('accept')
   @HttpCode(200)
   @Roles(UserRole.PROVIDER)
-  accept(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
-    return this.responses.accept(user, id);
+  accept(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AcceptRequestDto,
+  ) {
+    return this.responses.accept(user, id, dto.employeeId);
   }
 
   @Post('reject')

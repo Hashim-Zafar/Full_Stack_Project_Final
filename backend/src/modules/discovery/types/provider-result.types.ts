@@ -1,4 +1,4 @@
-import { City } from '../../../common/enums';
+import { City, ProviderBusinessType } from '../../../common/enums';
 
 export interface OfferingResult {
   id: string;
@@ -13,6 +13,9 @@ export interface OfferingResult {
 export interface ProviderResult {
   id: string;
   name: string;
+  businessType: ProviderBusinessType;
+  /** Public trading name for TEAM providers; never staff or private address details. */
+  businessName: string | null;
   description: string;
   experienceYears: number;
   city: City | null;

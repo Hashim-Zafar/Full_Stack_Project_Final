@@ -1,10 +1,12 @@
 import { rankProvider } from './rank-provider';
 import { ProviderResult } from '../../discovery/types/provider-result.types';
-import { City } from '../../../common/enums';
+import { City, ProviderBusinessType } from '../../../common/enums';
 
 const base: ProviderResult = {
   id: 'demo',
   name: 'Provider',
+  businessType: ProviderBusinessType.INDEPENDENT,
+  businessName: null,
   description: '',
   experienceYears: 5,
   city: City.ISLAMABAD,

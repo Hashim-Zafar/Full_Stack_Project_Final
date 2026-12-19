@@ -1,16 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 import { AccountStatus, RequestStatus, VerificationStatus } from '../../../common/enums';
-import {
-  ProviderAvailability,
-  ProviderService,
-  Review,
-  ServiceRequest,
-} from '../../../database/entities';
+import { ProviderService, Review, ServiceRequest } from '../../../database/entities';
 import { DiscoveryQuery } from '../dto/discovery.query';
 
-import { ACTIVE_JOB_STATUSES } from '../../../common/constants/booking.constants';
-import { immediateAcceptedTimes } from '../../../common/helpers/accepted-times';
 @Injectable()
 export class DiscoveryDataService {
   constructor(private readonly db: DataSource) {}
@@ -26,7 +19,10 @@ export class DiscoveryDataService {
       .andWhere('account.accountStatus = :active', { active: AccountStatus.ACTIVE })
       .andWhere('service.isActive = true AND category.isActive = true');
     if (providerId) qb.andWhere('provider.id = :providerId', { providerId });
-    if (query.city) qb.andWhere('provider.city = :city', { city: query.city });
+    // Twin cities: with coordinates, distance + service radius decide (in DiscoveryService);
+    // city equality is only a fallback filter for searches without coordinates.
+    const hasPoint = query.latitude !== undefined && query.longitude !== undefined;
+    if (query.city && !hasPoint) qb.andWhere('provider.city = :city', { city: query.city });
     if (query.serviceId) qb.andWhere('service.id = :serviceId', { serviceId: query.serviceId });
     if (query.categoryId)
       qb.andWhere('category.id = :categoryId', { categoryId: query.categoryId });
@@ -56,20 +52,6 @@ export class DiscoveryDataService {
     return new Map(
       rows.map((row) => [row.providerId, { rating: Number(row.rating), count: Number(row.count) }]),
     );
-  }
-  async availability(ids: string[]) {
-    if (!ids.length) return { hours: [], requests: [], acceptedTimes: new Map<string, Date>() };
-    const [hours, requests] = await Promise.all([
-      this.db.getRepository(ProviderAvailability).findBy({ providerId: In(ids) }),
-      this.db
-        .getRepository(ServiceRequest)
-        .findBy({ providerId: In(ids), status: In([...ACTIVE_JOB_STATUSES]) }),
-    ]);
-    return {
-      hours,
-      requests,
-      acceptedTimes: await immediateAcceptedTimes(this.db.manager, requests),
-    };
   }
   async history(customerId: string) {
     return this.db.getRepository(ServiceRequest).find({

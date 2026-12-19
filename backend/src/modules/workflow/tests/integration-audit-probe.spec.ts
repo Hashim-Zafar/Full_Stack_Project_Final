@@ -56,10 +56,8 @@ describeWithDb('additional cross-module regression probes', () => {
     expect(
       recommended.items.some((p: { id: string }) => p.id === ctx.fixtures.providers.provider.id),
     ).toBe(false);
-    const candidate = (
-      await api('otherCustomer').post('/requests').send(requestBody(ctx.fixtures)).expect(201)
-    ).body.id;
-    await api('provider').post(`/requests/${candidate}/accept`).expect(409);
+    // V2: request creation applies the same capacity rule as discovery and acceptance.
+    await api('otherCustomer').post('/requests').send(requestBody(ctx.fixtures)).expect(409);
   });
   it('hides public reviews when the provider account is suspended', async () => {
     await ctx.db
