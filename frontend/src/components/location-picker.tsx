@@ -1,11 +1,4 @@
-import { useState } from "react";
-import {
-  MapContainer,
-  CircleMarker,
-  TileLayer,
-  useMapEvents,
-} from "react-leaflet";
-import "leaflet/dist/leaflet.css";
+import { lazy, Suspense, useState } from "react";
 import { MapPin, LocateFixed } from "lucide-react";
 import type { Location, City } from "../types/api";
 import { ErrorBox } from "./ui";
@@ -13,10 +6,7 @@ const centers: Record<City, [number, number]> = {
   ISLAMABAD: [33.69, 73.04],
   RAWALPINDI: [33.6, 73.07],
 };
-function MapClick({ onPick }: { onPick: (lat: number, lng: number) => void }) {
-  useMapEvents({ click: (e) => onPick(e.latlng.lat, e.latlng.lng) });
-  return null;
-}
+const LocationMap = lazy(() => import("./location-map"));
 export function LocationPicker({
   value,
   onChange,
@@ -85,31 +75,21 @@ export function LocationPicker({
           <LocateFixed size={16} /> Use my location
         </button>
       </div>
-      {open && (
-        <MapContainer
-          key={value.city}
-          center={[value.latitude, value.longitude]}
-          zoom={13}
-          style={{ height: 260, borderRadius: 14 }}
-        >
-          <TileLayer
-            attribution="&copy; OpenStreetMap contributors"
-            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <MapClick
-            onPick={(latitude, longitude) => update({ latitude, longitude })}
-          />
-          <CircleMarker
-            center={[value.latitude, value.longitude]}
-            radius={10}
-            pathOptions={{
-              color: "#171A17",
-              fillColor: "#C9F55D",
-              fillOpacity: 1,
-            }}
-          />
-        </MapContainer>
-      )}
+      {open &&
+        (Number.isFinite(value.latitude) &&
+        Number.isFinite(value.longitude) &&
+        Math.abs(value.latitude) <= 85 &&
+        Math.abs(value.longitude) <= 180 ? (
+          <Suspense fallback={<p className="muted">Loading map…</p>}>
+            <LocationMap
+              latitude={value.latitude}
+              longitude={value.longitude}
+              onPick={(latitude, longitude) => update({ latitude, longitude })}
+            />
+          </Suspense>
+        ) : (
+          <ErrorBox message="Enter valid coordinates to open the map." />
+        ))}
       <div className="grid2">
         <label>
           Latitude
