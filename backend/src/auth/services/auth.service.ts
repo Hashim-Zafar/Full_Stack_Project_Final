@@ -7,9 +7,10 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { DataSource, QueryFailedError } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
-import { ProviderProfile, User } from '../../database/entities';
-import { AccountStatus, UserRole } from '../../common/enums';
+import { ProviderApplication, User } from '../../database/entities';
+import { AccountStatus, ProviderApplicationStatus, UserRole } from '../../common/enums';
 import { RegisterDto } from '../dto/register.dto';
+import { lockAccountEmail, normalizeEmail } from '../helpers/email-lock';
 import { LoginDto } from '../dto/login.dto';
 
 @Injectable()
@@ -20,22 +21,29 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
+    if (dto.role !== UserRole.CUSTOMER)
+      throw new BadRequestException('Providers must submit an application before registering');
     if (Buffer.byteLength(dto.password) > 72)
       throw new BadRequestException('Password exceeds 72 bytes');
     const passwordHash = await bcrypt.hash(dto.password, 12);
     try {
       const user = await this.db.transaction(async (manager) => {
+        const email = normalizeEmail(dto.email);
+        await lockAccountEmail(manager, email);
+        if (
+          await manager
+            .getRepository(ProviderApplication)
+            .existsBy({ email, status: ProviderApplicationStatus.PENDING })
+        )
+          throw new ConflictException('Account or pending application already exists');
         const saved = await manager.save(User, {
-          email: dto.email.trim().toLowerCase(),
+          email,
           name: dto.name.trim(),
           phone: dto.phone ?? null,
           role: dto.role,
           passwordHash,
           accountStatus: AccountStatus.ACTIVE,
         });
-        if (saved.role === UserRole.PROVIDER) {
-          await manager.save(ProviderProfile, { userId: saved.id });
-        }
         return saved;
       });
       return this.session(user);

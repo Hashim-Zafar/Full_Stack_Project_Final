@@ -4,12 +4,14 @@ import {
   AccountStatus,
   City,
   PaymentStatus,
+  ProviderApplicationStatus,
   RequestStatus,
   UserRole,
   VerificationStatus,
 } from '../../../common/enums';
 import {
   Payment,
+  ProviderApplication,
   ProviderProfile,
   ProviderService,
   ServiceRequest,
@@ -29,6 +31,7 @@ export class AdminDashboardService {
       providerAccounts,
       approved,
       pending,
+      pendingApplications,
       online,
       requestRows,
       financial,
@@ -44,6 +47,9 @@ export class AdminDashboardService {
         user: { accountStatus: AccountStatus.ACTIVE },
       }),
       providers.countBy({ verificationStatus: VerificationStatus.PENDING }),
+      this.db
+        .getRepository(ProviderApplication)
+        .countBy({ status: ProviderApplicationStatus.PENDING }),
       providers
         .createQueryBuilder('provider')
         .innerJoin('provider.user', 'account')
@@ -122,6 +128,7 @@ export class AdminDashboardService {
       providerAccounts,
       approvedProviders: approved,
       pendingProviders: pending,
+      pendingApplications,
       onlineProviders: online,
       totalRequests,
       cityDemand,

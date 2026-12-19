@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { EmailOutboxService } from '../../email/services/email-outbox.service';
 import { DataSource, In } from 'typeorm';
 import { AccountStatus, UserRole, VerificationStatus } from '../../../common/enums';
 import { ProviderDocument, ProviderProfile, User } from '../../../database/entities';
@@ -16,6 +18,7 @@ export class AdminManagementService {
   constructor(
     private readonly db: DataSource,
     private readonly audit: AuditService,
+    private readonly email: EmailOutboxService,
   ) {}
   async users(query: AdminUsersQuery) {
     const { page, limit, role, accountStatus } = query;
@@ -91,6 +94,16 @@ export class AdminManagementService {
         { previous, status: dto.verificationStatus, note: dto.note ?? null },
         manager,
       );
+      if (previous !== dto.verificationStatus) {
+        const account = await manager.getRepository(User).findOneBy({ id: provider.userId });
+        if (account)
+          await this.email.enqueue(manager, {
+            eventType: 'PROVIDER_VERIFICATION_CHANGED',
+            eventKey: 'provider-verification:' + randomUUID(),
+            recipientEmail: account.email,
+            templatePayload: { status: dto.verificationStatus },
+          });
+      }
       return provider;
     });
   }

@@ -49,17 +49,28 @@ const address=await call('/addresses','POST',{label:'Demo family address',addres
 await call('/addresses/'+address.id,'PATCH',{label:'Demo updated'},customer);
 await call('/addresses/'+address.id,'PATCH',{latitude:33.70},customer,400);
 await call('/addresses/'+address.id,'DELETE',undefined,customer);
-const reg=await call('/auth/register','POST',{name:'Fictional new provider', email:randomUUID()+'@example.test', password, role:'PROVIDER'},undefined,201);
+const applicantEmail=randomUUID()+'@example.test';
+await call('/auth/register','POST',{name:'Fictional new provider',email:applicantEmail,password,role:'PROVIDER'},undefined,400);
+const form=new FormData();
+form.set('data', JSON.stringify({
+ name:'Fictional new provider',email:applicantEmail,password,phone:'0300-0000000',
+ businessType:'INDEPENDENT',businessAddress:'Fictional test location',description:'Fictional test account',
+ city:'ISLAMABAD',latitude:33.70,longitude:73.05,experienceYears:3,serviceRadiusKm:20,
+ services:[{serviceId:plumbing.id,inspectionFee:30000,minPrice:30000,maxPrice:100000}],
+ workingHours:[{dayOfWeek:1,startTime:'08:00',endTime:'20:00'}],documentTypes:['DEMO_ID']
+}));
+form.append('files',new Blob(['%PDF-1.4\nFictional application document\n%%EOF'],{type:'application/pdf'}),'demo.pdf');
+const application=await call('/provider-applications','POST',form,undefined,201);
+await call('/auth/login','POST',{email:applicantEmail,password},undefined,401);
+await call('/admin/provider-applications/'+application.id+'/decision','PATCH',{status:'APPROVED'},admin);
+const reg=await call('/auth/login','POST',{email:applicantEmail,password},undefined,201);
 const token=reg.accessToken;
 const newProfile=await call('/providers/me','GET',undefined,token);
-await call('/providers/'+newProfile.id,'GET',undefined,undefined,404);
-await call('/providers/me/availability-status','PATCH',{isOnline:true},token,409);
-await call('/providers/me','PATCH',{city:'ISLAMABAD',latitude:33.70,longitude:73.05,experienceYears:3,description:'Fictional test account'},token);
+assert.equal(newProfile.verificationStatus,'APPROVED');
+assert.equal(newProfile.isOnline,false);
 await call('/providers/me','PATCH',{longitude:73.06},token,400);
-await call('/providers/me/services','POST',{serviceId:plumbing.id,inspectionFee:30000,minPrice:30000,maxPrice:100000},token,201);
 await call('/providers/me/availability','PUT',{slots:[{dayOfWeek:1,startTime:'08:00',endTime:'20:00'}]},token);
 await call('/providers/me/availability','PUT',{slots:[{dayOfWeek:1,startTime:'08:00',endTime:'12:00'},{dayOfWeek:1,startTime:'11:00',endTime:'13:00'}]},token,400);
-await call('/admin/providers/'+newProfile.id+'/verification','PATCH',{verificationStatus:'APPROVED'},admin,409);
 const docForm=new FormData();
 docForm.set('documentType','DEMO_ID');
 docForm.set('file',new Blob(['%PDF-1.4\nFictional demo verification only\n%%EOF'],{type:'application/pdf'}),'demo.pdf');
