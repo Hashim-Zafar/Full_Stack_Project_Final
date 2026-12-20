@@ -1,42 +1,42 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
-import { api, setToken, token } from "../../api/client";
-import type { Session, User } from "../../types/api";
-interface Auth {
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { api, getToken, setToken, setUnauthorizedHandler } from "../../api/client";
+import type { Session, User } from "../../types";
+
+interface AuthState {
   user: User | null;
   loading: boolean;
   signIn: (s: Session) => void;
   logout: () => void;
   update: (u: User) => void;
 }
-const Context = createContext<Auth | null>(null);
+
+const Ctx = createContext<AuthState | null>(null);
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null),
-    [loading, setLoading] = useState(!!token());
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(!!getToken());
+
+  const logout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+  }, []);
+
   useEffect(() => {
-    if (!token()) return;
+    setUnauthorizedHandler(logout);
+    if (!getToken()) return;
     let live = true;
     api<User>("/auth/me")
-      .then((u) => {
-        if (live) setUser(u);
-      })
-      .catch(() => {
-        if (live) setToken(null);
-      })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
+      .then((u) => live && setUser(u))
+      .catch(() => live && setToken(null))
+      .finally(() => live && setLoading(false));
     return () => {
       live = false;
+      setUnauthorizedHandler(null);
     };
-  }, []);
+  }, [logout]);
+
   return (
-    <Context.Provider
+    <Ctx.Provider
       value={{
         user,
         loading,
@@ -44,19 +44,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setToken(s.accessToken);
           setUser(s.user);
         },
-        logout: () => {
-          setToken(null);
-          setUser(null);
-        },
+        logout,
         update: setUser,
       }}
     >
       {children}
-    </Context.Provider>
+    </Ctx.Provider>
   );
 }
+
 export function useAuth() {
-  const x = useContext(Context);
-  if (!x) throw Error("AuthProvider missing");
+  const x = useContext(Ctx);
+  if (!x) throw new Error("AuthProvider missing");
   return x;
 }

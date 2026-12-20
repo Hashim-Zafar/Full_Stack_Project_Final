@@ -1,191 +1,78 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
+import { LogOut, Save } from "lucide-react";
 import { api, errorText } from "../../api/client";
-import { useResource } from "../../api/use-resource";
+import type { User } from "../../types";
+import { ActionFeedback, Avatar, Badge, Card, CardHead, Field, PageHeader } from "../../components/ui";
+import { label } from "../../utils/format";
+import { required } from "../../validation/common";
 import { useAuth } from "../auth/auth-context";
-import { Card, ErrorBox, Loading } from "../../components/ui";
-import { LocationPicker } from "../../components/location-picker";
-import type { Address, Location, Page, User } from "../../types/api";
-import { defaultSearch } from "../customer/search-state";
-export function AccountPage() {
-  const { user, update, logout } = useAuth(),
-    [error, setError] = useState(""),
-    [success, setSuccess] = useState(""),
-    [busy, setBusy] = useState(false);
-  async function save(e: FormEvent<HTMLFormElement>) {
+
+/** Name and phone for any role (PATCH /users/me). Email and role are fixed. */
+export function AccountPage({ inPortal }: { inPortal?: boolean }) {
+  const { user, update, logout } = useAuth();
+  const [name, setName] = useState(user?.name ?? "");
+  const [phone, setPhone] = useState(user?.phone ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  if (!user) return null;
+
+  async function save(e: React.FormEvent) {
     e.preventDefault();
+    const problem = required(name, "Name", 2, 100);
+    if (problem) return setError(problem);
     setBusy(true);
     setError("");
     setSuccess("");
-    const f = new FormData(e.currentTarget);
     try {
-      const u = await api<User>("/users/me", "PATCH", {
-        name: f.get("name"),
-        phone: f.get("phone") || null,
-      });
-      update(u);
+      const saved = await api<User>("/users/me", "PATCH", { name: name.trim(), phone: phone.trim() || null });
+      update({ ...user!, ...saved });
       setSuccess("Profile updated.");
-    } catch (e) {
-      setError(errorText(e));
+    } catch (err) {
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <main className="container narrow stack">
-      <h1>Account settings</h1>
+    <main className={inPortal ? "stack-lg" : "page narrow"}>
+      <PageHeader title="Account" description="Your personal sign-in profile." />
       <Card>
-        <h2>Personal information</h2>
-        <form className="stack" onSubmit={save}>
-          <label>
-            Name
-            <input
-              name="name"
-              defaultValue={user?.name}
-              required
-              minLength={2}
-            />
-          </label>
-          <label>
-            Email
-            <input value={user?.email || ""} readOnly />
-          </label>
-          <label>
-            Phone
-            <input name="phone" defaultValue={user?.phone || ""} />
-          </label>
-          <ErrorBox message={error} />
-          {success && <p role="status">{success}</p>}
-          <button className="btn lime" disabled={busy}>
-            Save changes
-          </button>
+        <div className="row-top" style={{ marginBottom: 18 }}>
+          <Avatar name={user.name} size="lg" />
+          <div className="stack-sm" style={{ gap: 4 }}>
+            <strong>{user.name}</strong>
+            <span className="muted small">{user.email}</span>
+            <Badge tone="dark" plain>
+              {label(user.role === "ADMIN" ? "PLATFORM_MANAGER" : user.role)}
+            </Badge>
+          </div>
+        </div>
+        <form className="stack" onSubmit={save} noValidate>
+          <CardHead title="Contact details" />
+          <div className="form-grid">
+            <Field label="Full name">
+              <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field label="Phone" hint="Optional">
+              <input type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
+            </Field>
+            <Field label="Email" hint="Email cannot be changed.">
+              <input value={user.email} disabled />
+            </Field>
+          </div>
+          <ActionFeedback error={error} success={success} />
+          <div className="form-actions">
+            <button type="button" className="btn ghost" onClick={logout}>
+              <LogOut size={16} /> Sign out
+            </button>
+            <button className="btn primary" disabled={busy}>
+              <Save size={16} /> {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
         </form>
       </Card>
-      {user?.role === "CUSTOMER" && <Addresses />}
-      <button className="btn ghost" onClick={logout}>
-        Sign out
-      </button>
     </main>
-  );
-}
-function Addresses() {
-  const data = useResource<Page<Address>>("/addresses?limit=100"),
-    [editing, setEditing] = useState<string | null>(null),
-    [show, setShow] = useState(false),
-    [name, setName] = useState(""),
-    [value, setValue] = useState<Location>(defaultSearch),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  function start(a?: Address) {
-    setEditing(a?.id || null);
-    setName(a?.label || "");
-    setValue(a || defaultSearch);
-    setShow(true);
-    setError("");
-  }
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await api(
-        "/addresses" + (editing ? "/" + editing : ""),
-        editing ? "PATCH" : "POST",
-        {
-          label: name,
-          address: value.address,
-          city: value.city,
-          latitude: value.latitude,
-          longitude: value.longitude,
-        },
-      );
-      setShow(false);
-      data.reload();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function remove(id: string) {
-    if (!window.confirm("Remove this saved address?")) return;
-    setBusy(true);
-    try {
-      await api("/addresses/" + id, "DELETE");
-      data.reload();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Card>
-      <div className="row spread">
-        <h2>Saved addresses</h2>
-        <button className="btn lime" onClick={() => start()}>
-          Add address
-        </button>
-      </div>
-      <ErrorBox message={error || data.error} />
-      {data.loading ? (
-        <Loading />
-      ) : (
-        data.data?.items.map((a) => (
-          <div className="line row spread wrap" key={a.id}>
-            <div>
-              <b>{a.label}</b>
-              <p>{a.address}</p>
-            </div>
-            <div className="row">
-              <button
-                className="btn ghost"
-                disabled={busy}
-                onClick={() => start(a)}
-              >
-                Edit
-              </button>
-              <button
-                className="btn danger"
-                disabled={busy}
-                onClick={() => remove(a.id)}
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ))
-      )}
-      {!data.loading && !data.data?.items.length && (
-        <p className="muted">
-          Save a home or family address for faster bookings.
-        </p>
-      )}
-      {show && (
-        <form className="stack" onSubmit={save}>
-          <label>
-            Address label
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={60}
-            />
-          </label>
-          <LocationPicker value={value} onChange={setValue} />
-          <div className="row">
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => setShow(false)}
-            >
-              Cancel
-            </button>
-            <button disabled={busy} className="btn lime">
-              Save address
-            </button>
-          </div>
-        </form>
-      )}
-    </Card>
   );
 }

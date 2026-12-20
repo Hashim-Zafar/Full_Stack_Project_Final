@@ -1,0 +1,42 @@
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/bricolage.woff2") format("woff2"); font-weight: 500 800; font-display: swap; }
+@font-face { font-family: Inter; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains.woff2") format("woff2"); font-weight: 500 600; font-display: swap; }
+
+:root {
+  /* Obsidian & Lime */
+  --ink: #171a17;
+  --ink-2: #242824;
+  --ink-3: #343a33;
+  --lime: #c9f55d;
+  --lime-2: #b5e43e;
+  --lime-soft: #eefbc9;
+  --lime-deep: #4c6a12;
+  --paper: #f6f7f2;
+  --white: #ffffff;
+  --border: #e5e8de;
+  --border-strong: #d3d8c9;
+  --muted: #60665e;
+  --muted-2: #8b9187;
+  --info: #2f6fdb;
+  --info-soft: #e7effd;
+  --warn: #a5650a;
+  --warn-soft: #fdf1da;
+  --danger: #c2372c;
+  --danger-soft: #fde8e6;
+  --success: #2f7d3c;
+  --success-soft: #e2f4e4;
+
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque", Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --r-sm: 8px;
+  --r: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --shadow-sm: 0 1px 2px rgba(23, 26, 23, 0.06);
+  --shadow: 0 6px 24px -12px rgba(23, 26, 23, 0.25);
+  --shadow-lg: 0 24px 60px -24px rgba(23, 26, 23, 0.45);
+  --sidebar-w: 256px;
+  --topbar-h: 64px;
+}
