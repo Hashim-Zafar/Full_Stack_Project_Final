@@ -1,7 +1,7 @@
-import { createContext, useContext, useState, useRef } from "react";
-import { Outlet } from "react-router-dom";
+import { createContext, useContext, useState, useRef, type ReactNode } from "react";
+import { ErrorAlert } from "../../../components/ui";
 import { ChatbotWidget } from "../../chatbot/chatbot-widget";
-import { useCollection } from "../../../api/use-collection";
+import { useAllPages } from "../../../hooks/use-all-pages";
 import { api, errorText } from "../../../api/client";
 import type { SavedProvider } from "../customer-types";
 
@@ -14,8 +14,8 @@ interface FavoritesContext {
   toggle: (providerId: string) => Promise<void>;
 }
 const Context = createContext<FavoritesContext | null>(null);
-export function CustomerWorkspace() {
-  const favorites = useCollection<SavedProvider>("/customer/favorites");
+export function CustomerWorkspace({ children }: { children: ReactNode }) {
+  const favorites = useAllPages<SavedProvider>("/customer/favorites");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const locked = useRef(false);
@@ -48,7 +48,8 @@ export function CustomerWorkspace() {
         },
       }}
     >
-      <Outlet />
+      {favorites.error || error ? <div className="page" style={{paddingBlock: 8}}><ErrorAlert message={favorites.error || error} retry={() => { setError(""); favorites.reload(); }} /></div> : null}
+      {children}
       <ChatbotWidget />
     </Context.Provider>
   );

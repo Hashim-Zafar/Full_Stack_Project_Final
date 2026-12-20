@@ -1,14 +1,14 @@
 import { Link, useParams } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
-import { useResource } from "../../../api/use-resource";
-import { Card, ErrorBox, Loading } from "../../../components/ui";
+import { useResource } from "../../../hooks/use-resource";
+import { Card, ErrorAlert, Skeleton } from "../../../components/ui";
 import type { RebookDraft } from "../customer-types";
 export function RebookPage() {
   const { id } = useParams();
   const resource = useResource<RebookDraft>("/customer/rebook/" + id);
   const r = resource.data;
   return (
-    <main className="container narrow customer-page stack">
+    <main className="page narrow customer-page stack">
       <Link to={"/bookings/" + id}>← Original booking</Link>
       <Card>
         <div className="row">
@@ -17,9 +17,9 @@ export function RebookPage() {
           </span>
           <h1>Book again</h1>
         </div>
-        <ErrorBox message={resource.error} retry={resource.reload} />
+        <ErrorAlert message={resource.error} retry={resource.reload} />
         {resource.loading ? (
-          <Loading />
+          <Skeleton />
         ) : (
           r && (
             <>
@@ -40,7 +40,7 @@ export function RebookPage() {
               )}
               {r.providerAvailable ? (
                 <Link
-                  className="btn lime"
+                  className="btn primary"
                   to={
                     "/book/" +
                     r.draft.providerId +
@@ -58,7 +58,7 @@ export function RebookPage() {
                     another available provider.
                   </p>
                   <Link
-                    className="btn lime"
+                    className="btn primary"
                     to={"/discover?serviceId=" + r.draft.serviceId}
                   >
                     Find another provider

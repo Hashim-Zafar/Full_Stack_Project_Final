@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { LocationPicker } from "../../../components/location-picker";
-import { Card, ErrorBox } from "../../../components/ui";
-import { useMutation } from "../../../api/use-mutation";
+import { LocationPicker } from "../../../components/location/location-picker";
+import { Card, ErrorAlert } from "../../../components/ui";
+import { useAction } from "../../../hooks/use-action";
 import type { FamilyInput, FamilyMember } from "../customer-types";
 export function FamilyForm({
   member,
@@ -23,7 +23,7 @@ export function FamilyForm({
     consentConfirmed: false,
   });
   const [error, setError] = useState("");
-  const mutation = useMutation(onSaved);
+  const mutation = useAction({ onSuccess: onSaved });
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (
@@ -71,7 +71,7 @@ export function FamilyForm({
     <Card>
       <form className="stack" onSubmit={submit}>
         <h2>{member ? "Edit family profile" : "Add a family member"}</h2>
-        <div className="grid2">
+        <div className="form-grid">
           <label>
             Full name
             <input
@@ -118,7 +118,7 @@ export function FamilyForm({
           />
           I have permission to save this person's contact and location details.
         </label>
-        <ErrorBox message={error || mutation.error} />
+        <ErrorAlert message={error || mutation.error} />
         <div className="row end">
           <button
             type="button"
@@ -128,7 +128,7 @@ export function FamilyForm({
           >
             Cancel
           </button>
-          <button className="btn lime" disabled={mutation.busy}>
+          <button className="btn primary" disabled={mutation.busy}>
             {mutation.busy ? "Saving…" : "Save profile"}
           </button>
         </div>

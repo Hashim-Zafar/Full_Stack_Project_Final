@@ -200,15 +200,15 @@
   text-decoration: underline;
   color: inherit;
 }
-@media (max-width: 650px) {
+@media (max-width: 760px) {
   .haazir-chat {
     right: 12px;
-    bottom: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
     max-width: calc(100vw - 24px);
   }
   .chat-panel {
     width: min(370px, calc(100vw - 24px));
-    height: min(500px, calc(100dvh - 82px));
+    height: min(500px, calc(100dvh - 155px));
   }
   .chat-launcher {
     min-height: 50px;

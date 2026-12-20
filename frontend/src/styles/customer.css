@@ -3,7 +3,7 @@
   background: #fff;
   border-bottom: 1px solid var(--border);
   position: sticky;
-  top: 0;
+  top: var(--topbar-h);
   z-index: 20;
 }
 .customer-nav nav {
@@ -56,22 +56,22 @@
   min-height: 260px;
   position: relative;
 }
-.hero-copy {
+.customer-hero-copy {
   align-items: flex-start;
   justify-content: center;
   gap: 14px;
   z-index: 1;
 }
-.hero-copy h1 {
+.customer-hero-copy h1 {
   max-width: 590px;
   font-size: clamp(33px, 4.5vw, 53px);
   line-height: 1.02;
 }
-.hero-copy > p {
+.customer-hero-copy > p {
   color: #c4cabc;
   max-width: 440px;
 }
-.hero-copy .hero-kicker {
+.customer-hero-copy .hero-kicker {
   color: #c9f55d;
   font-size: 13px;
   font-weight: 600;
@@ -548,3 +548,14 @@
     flex: none;
   }
 }
+
+.provider-card-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.provider-card-wrap .provider-card { flex: 1; }
+.provider-save { display: flex; justify-content: flex-end; }
+.customer-page .card > label { display: grid; gap: 6px; }
+.customer-page .btn.full { width: 100%; }
+.customer-page .row.end { justify-content: flex-end; }
+.customer-page .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 100px; background: var(--lime-soft); font-size: 0.82rem; }
+.customer-page .soft { background: var(--paper); padding: 12px; border-radius: var(--r); }
+.customer-page .card form > label { display: grid; gap: 6px; }
+.customer-page .card form > .customer-consent { display: flex; align-items: flex-start; }

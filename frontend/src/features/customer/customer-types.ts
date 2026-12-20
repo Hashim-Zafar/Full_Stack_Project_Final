@@ -1,11 +1,11 @@
-import type { Location, Provider, Status } from "../../types/api";
-export interface FamilyMember extends Location {
+import type { Place, PublicProvider, BookingStatus } from "../../types";
+export interface FamilyMember extends Place {
   id: string;
   name: string;
   relationship: string;
   phone: string | null;
 }
-export interface FamilyInput extends Location {
+export interface FamilyInput extends Place {
   name: string;
   relationship: string;
   phone: string;
@@ -13,7 +13,7 @@ export interface FamilyInput extends Location {
 }
 export interface BookingSummary {
   id: string;
-  status: Status;
+  status: BookingStatus;
   serviceName: string;
   recipientName: string;
   providerId: string;
@@ -35,7 +35,7 @@ export interface CustomerDashboard {
 }
 export interface SavedProvider {
   providerId: string;
-  provider: Provider | null;
+  provider: PublicProvider | null;
   savedAt?: string;
   lastBookedAt?: string;
 }
@@ -65,7 +65,7 @@ export interface CustomerPayment {
 }
 export interface RebookDraft {
   sourceRequestId: string;
-  provider: Provider | null;
+  provider: PublicProvider | null;
   providerAvailable: boolean;
   recipientNeedsReview: boolean;
   draft: {
@@ -75,7 +75,7 @@ export interface RebookDraft {
     recipientName: string;
     recipientPhone: string | null;
     serviceAddress: string;
-    city: Location["city"];
+    city: Place["city"];
     latitude: number;
     longitude: number;
     description: string;

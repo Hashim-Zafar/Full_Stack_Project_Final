@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { request, errorText } from "../../../api/client";
-import { ErrorBox } from "../../../components/ui";
+import { ErrorAlert } from "../../../components/ui";
 export function ReceiptButton({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,7 +33,7 @@ export function ReceiptButton({ id }: { id: string }) {
       >
         <Download size={16} /> {busy ? "Downloading…" : "Receipt"}
       </button>
-      <ErrorBox message={error} />
+      <ErrorAlert message={error} />
     </div>
   );
 }

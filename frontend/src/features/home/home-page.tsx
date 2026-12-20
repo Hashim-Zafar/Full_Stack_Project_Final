@@ -1,218 +1,169 @@
-import { Link } from "react-router-dom";
-import {
-  ArrowUpRight,
-  ArrowRight,
-  ShieldCheck,
-  MapPin,
-  Wrench,
-  Car,
-  Plug,
-  Droplets,
-  House,
-  Clock,
-  Users,
-} from "lucide-react";
-import { useResource } from "../../api/use-resource";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, BadgeCheck, CalendarClock, MessagesSquare, Search, ShieldCheck, Users, Wallet } from "lucide-react";
+import { useAllPages } from "../../hooks/use-all-pages";
+import { useResource } from "../../hooks/use-resource";
+import type { CatalogService, Page, PublicProvider } from "../../types";
+import { CITIES } from "../../constants/places";
 import { useAuth } from "../auth/auth-context";
-import { homeFor } from "../../app/role-routes";
-import type { Page, Service, Provider } from "../../types/api";
-import { Avatar, Card, Verified, ErrorBox, Loading } from "../../components/ui";
-import { money } from "../../utils/format";
-const iconFor = (name: string) =>
-  /plumb|water/i.test(name)
-    ? Droplets
-    : /electric|wiring/i.test(name)
-      ? Plug
-      : /car|mechanic|road/i.test(name)
-        ? Car
-        : Wrench;
+import { ProviderCard } from "../customer/discover/provider-card";
+import { Skeleton } from "../../components/ui";
+
+const HOW = [
+  { icon: Search, title: "Find the right pro", text: "Filter by distance, rating, budget and real-time availability." },
+  { icon: CalendarClock, title: "Book now or later", text: "Request immediate help or schedule a slot — for you or a family member." },
+  { icon: MessagesSquare, title: "Approve the quote", text: "Chat with your provider and approve a written quotation before work starts." },
+  { icon: Wallet, title: "Pay when done", text: "Confirm completion, settle (simulated) payment and leave a review." },
+];
+
 export function HomePage() {
-  const { user } = useAuth(),
-    services = useResource<Page<Service>>("/services?limit=100"),
-    providers = useResource<Page<Provider>>("/providers?limit=3");
-  const start = user ? homeFor(user.role) : "/discover";
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const services = useAllPages<CatalogService>("/services");
+  const featured = useResource<Page<PublicProvider>>("/providers?sort=rating&limit=6");
+  const [serviceId, setServiceId] = useState("");
+  const [city, setCity] = useState("ISLAMABAD");
+
   return (
-    <>
-      <section className="home-hero">
-        <div className="container home-hero-grid">
-          <div className="stack">
-            <div className="row">
-              <MapPin size={18} />
-              <span>Islamabad & Rawalpindi</span>
-            </div>
+    <main>
+      <section className="hero">
+        <div className="hero-inner">
+          <div className="hero-copy">
+            <span className="badge dark plain">Islamabad · Rawalpindi</span>
             <h1>
-              Life breaks.
-              <br />
-              <span>We fix it.</span>
+              Home repairs, <em>handled</em>.
             </h1>
-            <p>
-              Find verified local professionals for your home, your car, and the
-              people you care about.
-            </p>
-            <div className="row wrap">
-              <Link className="btn lime" to={start}>
-                Find a professional <ArrowRight size={20} />
-              </Link>
-              <a href="#services" className="btn home-outline">
-                Explore services
-              </a>
+            <p>Book verified plumbers, electricians and mechanics in the twin cities. Track every step, approve quotes up front and pay only when the job is done.</p>
+            <form
+              className="hero-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                navigate(`/discover?serviceId=${serviceId}&city=${city}`);
+              }}
+            >
+              <label className="sr-only" htmlFor="hero-service">
+                Service
+              </label>
+              <select id="hero-service" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
+                <option value="">Any service</option>
+                {services.data
+                  .filter((s) => s.isActive)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+              </select>
+              <label className="sr-only" htmlFor="hero-city">
+                City
+              </label>
+              <select id="hero-city" value={city} onChange={(e) => setCity(e.target.value)}>
+                {CITIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <button className="btn primary lg">
+                <Search size={18} /> Find help
+              </button>
+            </form>
+            <div className="hero-points">
+              <span>
+                <BadgeCheck size={16} /> Manager-verified providers
+              </span>
+              <span>
+                <ShieldCheck size={16} /> Disputes reviewed by the platform
+              </span>
             </div>
           </div>
-          <div className="hero-services">
-            <div className="hero-tile lime-tile">
-              <House size={48} />
-              <h2>Help at home</h2>
-              <p>Repairs, maintenance and everyday jobs.</p>
-            </div>
-            <div className="hero-tile dark-tile">
-              <Car size={48} />
-              <h2>Help on the road</h2>
-              <p>Connect with a nearby mechanic.</p>
-            </div>
-            <div className="hero-tile white-tile">
-              <ShieldCheck size={35} />
-              <h2>Verified professionals</h2>
-              <p>Admin-reviewed demo profiles.</p>
+          <div className="hero-panel on-dark" aria-hidden="true">
+            <div className="hero-ring" />
+            <div className="hero-ticket">
+              <span className="eyebrow" style={{ color: "#9aa095" }}>
+                Booking tracker
+              </span>
+              <strong>Kitchen tap leak</strong>
+              <div className="tracker" style={{ ["--steps" as string]: 4 }}>
+                {["Requested", "Accepted", "On the way", "Work"].map((s, i) => (
+                  <div key={s} className={"step " + (i < 2 ? "done" : i === 2 ? "current" : "")}>
+                    <span>{s}</span>
+                  </div>
+                ))}
+              </div>
+              <span className="muted small">Every booking shows its live status and assigned technician</span>
             </div>
           </div>
         </div>
       </section>
-      <main className="container stack home-sections">
-        <section id="services" className="stack">
-          <div className="row spread wrap">
-            <div>
-              <h2>What can we fix today?</h2>
-              <p className="muted">Browse the active service catalog.</p>
-            </div>
-            <Link to={start}>
-              Find services <ArrowUpRight size={16} />
-            </Link>
-          </div>
-          <ErrorBox message={services.error} retry={services.reload} />
-          {services.loading ? (
-            <Loading />
-          ) : (
-            <div className="service-grid">
-              {services.data?.items.map((s) => {
-                const Icon = iconFor(s.name);
-                return (
-                  <Link
-                    className="service-tile"
-                    key={s.id}
-                    to={
-                      user && user.role !== "CUSTOMER"
-                        ? start
-                        : "/discover?serviceId=" + s.id
-                    }
-                  >
-                    <Icon size={28} />
-                    <strong>{s.name}</strong>
-                    <ArrowUpRight size={18} />
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
-        <section className="family-feature">
-          <Users size={48} />
-          <div>
-            <h2>Be there, even when you're far away.</h2>
-            <p>
-              Book help for your parents or family. Choose their service
-              address, approve the quotation and follow the job from wherever
-              you are.
-            </p>
-          </div>
-          <Link className="btn lime" to={start}>
-            Book for family
+
+      <section className="page">
+        <div className="section-head">
+          <h2>Browse services</h2>
+          <Link to="/discover" className="btn ghost sm">
+            All providers <ArrowRight size={14} />
           </Link>
-        </section>
-        <section className="stack">
-          <h2>How it works</h2>
-          <div className="service-grid">
-            {[
-              {
-                Icon: MapPin,
-                title: "Choose a service",
-                text: "Tell us what and where help is needed.",
-              },
-              {
-                Icon: ShieldCheck,
-                title: "Select a professional",
-                text: "Compare verified providers, fees and ratings.",
-              },
-              {
-                Icon: Clock,
-                title: "Approve & track",
-                text: "Review the quotation and confirm the completed work.",
-              },
-            ].map(({ Icon, title, text }) => (
-              <Card key={title}>
-                <Icon size={28} />
-                <h3>{title}</h3>
-                <p className="muted">{text}</p>
-              </Card>
+        </div>
+        {services.loading ? (
+          <Skeleton rows={1} />
+        ) : (
+          <div className="service-tiles">
+            {services.data
+              .filter((s) => s.isActive)
+              .map((s) => (
+                <Link key={s.id} className="service-tile" to={`/discover?serviceId=${s.id}`}>
+                  <span className="eyebrow">{s.category?.name}</span>
+                  <strong>{s.name}</strong>
+                  <ArrowRight size={16} />
+                </Link>
+              ))}
+          </div>
+        )}
+
+        <div className="section-head">
+          <h2>Top-rated near you</h2>
+        </div>
+        {featured.loading ? (
+          <Skeleton rows={2} height={140} />
+        ) : featured.data?.items.length ? (
+          <div className="grid-auto">
+            {featured.data.items.map((p) => (
+              <ProviderCard key={p.id} provider={p} compact />
             ))}
           </div>
-        </section>
-        <section className="stack">
-          <h2>Meet local professionals</h2>
-          <ErrorBox message={providers.error} />
-          {providers.loading ? (
-            <Loading />
-          ) : (
-            <div className="service-grid">
-              {providers.data?.items.map((p) => (
-                <Card key={p.id}>
-                  <div className="row">
-                    <Avatar name={p.name} />
-                    <div>
-                      <h3>{p.name}</h3>
-                      <p className="muted">{p.city}</p>
-                    </div>
-                  </div>
-                  <Verified />
-                  <p>{p.offerings.map((o) => o.name).join(", ")}</p>
-                  <p>
-                    {p.offerings[0] &&
-                      money(p.offerings[0].inspectionFee) + " inspection"}
-                  </p>
-                  <Link
-                    to={
-                      user && user.role !== "CUSTOMER"
-                        ? start
-                        : "/providers/" + p.id
-                    }
-                  >
-                    View profile →
-                  </Link>
-                </Card>
-              ))}
-            </div>
-          )}
-        </section>
-        <section className="family-feature">
-          <Wrench size={42} />
-          <div>
-            <h2>Offer your expertise.</h2>
-            <p>
-              Join as a service provider and submit a fictional verification
-              document for admin review.
-            </p>
-          </div>
-          <Link className="btn lime" to="/register?role=PROVIDER">
-            Become a provider
-          </Link>
-        </section>
-      </main>
-      <footer className="home-footer">
-        <div className="container row spread wrap">
-          <strong>haazir</strong>
-          <span>Islamabad & Rawalpindi · University demonstration</span>
-          <Link to="/login">Sign in</Link>
+        ) : (
+          <p className="muted">Providers will appear here once approved.</p>
+        )}
+
+        <div className="section-head">
+          <h2>How Haazir works</h2>
         </div>
-      </footer>
-    </>
+        <div className="how-grid">
+          {HOW.map(({ icon: Icon, title, text }, i) => (
+            <div key={title} className="how-card">
+              <span className="how-num mono">0{i + 1}</span>
+              <Icon size={22} />
+              <strong>{title}</strong>
+              <p className="muted small">{text}</p>
+            </div>
+          ))}
+        </div>
+
+        {!user && (
+          <div className="cta-band on-dark">
+            <div>
+              <span className="row" style={{ color: "var(--lime)" }}>
+                <Users size={18} /> For professionals and teams
+              </span>
+              <h2>Grow your service business with Haazir</h2>
+              <p>Independent or with a team of employees — manage jobs, staff schedules and earnings in one workspace.</p>
+            </div>
+            <Link className="btn primary lg" to="/apply">
+              Apply as a provider <ArrowRight size={18} />
+            </Link>
+          </div>
+        )}
+      </section>
+    </main>
   );
 }

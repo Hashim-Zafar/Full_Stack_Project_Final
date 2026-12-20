@@ -1,48 +1,45 @@
-# Haazir frontend
+# Haazir frontend (V2)
 
-React, TypeScript and Vite application with the Obsidian & Lime design system and real NestJS REST API integration.
+React 18 + TypeScript + Vite, connected to the NestJS API. The Obsidian & Lime design system is in `src/styles`.
 
 ## Run locally
 
-Start the backend using the root README (migrate and seed a fresh demo database), then:
+Start the backend first (see the root README: migrate, `seed:demo`, start). Then run:
 
 ```sh
 npm ci
-cp .env.example .env
-npm run dev
+cp .env.example .env   # only VITE_API_BASE_URL; never put secrets in VITE_ variables
+npm run dev            # http://localhost:5173
+npm run build          # type-check + production bundle
 ```
 
-Open http://localhost:5173. Use the configured local DEMO_SEED_PASSWORD for each fictional account:
+Every demo account signs in with your local `DEMO_SEED_PASSWORD`:
 
-| Role | Account | Home |
+| Portal | Account | Home |
 | --- | --- | --- |
-| Customer | customer@example.test | /discover |
-| Provider | plumber@example.test (or electrician@example.test / mechanic@example.test) | /provider |
-| Admin | admin@example.test | /admin |
+| Customer | customer@example.test | /customer |
+| Independent provider | plumber@example.test, electrician@example.test, mechanic@example.test | /provider |
+| Team provider | team@example.test | /provider |
+| Platform manager | admin@example.test | /admin |
 
-Use separate browser profiles or independent windows with separate session storage to demonstrate both sides of a booking. No admin self-registration is allowed.
-
-```sh
-npm run build
-```
-
-## Features
-
-- Public landing with live service catalog and approved provider listings.
-- Customer: discovery, provider profile, family/self booking, scheduling, saved addresses, messages, attachments, quotation decisions, confirmation, simulated settlement, review and disputes.
-- Provider: dashboard, earnings, availability toggle, jobs, quotation creation/revision, progress updates, evidence uploads, profile, demonstration-document submission, offerings, weekly working hours.
-- Admin: dashboard, verification, account suspension/reactivation, dynamic catalog management, booking inspection, dispute decisions, audit logs.
-- Shared authentication, account settings, notifications and role-aware navigation.
+New providers apply at `/apply`. They can sign in only after a platform manager approves them at `/admin/applications`.
 
 ## Structure
 
-- `src/app`: routes, shared layouts and role gates.
-- `src/api`: typed REST client, resource, collection and mutation hooks.
-- `src/features`: feature-specific pages and components.
-- `src/components`: reusable UI, map and document controls.
-- `src/types`, `src/utils`: API response types and common formatting.
-- `src/styles`: Obsidian and Lime styling; bundled licensed prototype fonts.
+- **`src/app`**: the router, role guards, and the lazy provider and admin route bundles.
+- **`src/layouts`**: the site, auth and portal shells.
+- **`src/api`**: the fetch client and protected file download.
+- **`src/hooks`**: data hooks (`useResource`, `usePaged`, `useAllPages`, `useAction`, …).
+- **`src/components/ui`**: shared primitives. These include the card, badge, alert, modal, confirm dialog, field, tabs, stats and pager.
+- **`src/components/location`** and **`src/components/schedule`**: the MapLibre picker, saved places, and the weekly hours editor and summary.
+- **`src/features`**: auth, apply, home, customer, chatbot, requests (the shared booking detail), provider, admin, notifications and account.
+- **`src/types`**, **`src/constants`**, **`src/utils`**, **`src/validation`**: API types, enums and labels, formatting and Pakistan-time helpers, and client-side checks that mirror the API rules.
 
-JWTs and the search-location draft are stored in browser session storage for this local demo; private location details are not included in navigation URLs. The backend enforces authorization and booking rules. Pakistan time is used for appointment input and display. All payments and verification documents are fictional/demo-only. The location picker uses MapLibre GL with OpenFreeMap-hosted OpenStreetMap data (no key required). Maps need internet and WebGL support; browser geolocation and manual coordinates remain available if loading fails. The backend checks scheduling eligibility but public provider profiles do not expose weekly hours. Status and notification refreshes are REST-based rather than live GPS or WebSocket updates. Dispute decisions are recorded, not real refunds.
+## Notes
 
-For the university demonstration, use only fictional identities, documents, and addresses.
+- **Sessions and money.** JWTs live in session storage. Money is in PKR minor units. All schedules use Pakistan time (UTC+05:00).
+- **Maps.** Maps use OpenFreeMap tiles. If the tiles can't load, you can still type coordinates or use your browser location.
+- **Live updates.** Refreshes use REST polling: the unread count every 45 s and chat every 15 s while the tab is visible. There are no websockets.
+- **Demo data.** Payments are simulated, and documents and people are fictional.
+
+Customer workspace: overview, family profiles, saved providers, spending and receipts, rebooking, and the authenticated Haazir support widget. See `docs/chatbot.md`.

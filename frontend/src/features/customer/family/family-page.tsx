@@ -9,27 +9,27 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useCollection } from "../../../api/use-collection";
-import { useMutation } from "../../../api/use-mutation";
-import { Avatar, Card, Empty, ErrorBox, Loading } from "../../../components/ui";
+import { useAllPages } from "../../../hooks/use-all-pages";
+import { useAction } from "../../../hooks/use-action";
+import { Avatar, Card, EmptyState, ErrorAlert, Skeleton } from "../../../components/ui";
 import type { FamilyMember } from "../customer-types";
 import { FamilyForm } from "./family-form";
 export function FamilyPage() {
-  const family = useCollection<FamilyMember>("/customer/family-members");
+  const family = useAllPages<FamilyMember>("/customer/family-members");
   const [editing, setEditing] = useState<FamilyMember | "new" | null>(null);
-  const archive = useMutation(family.reload);
+  const archive = useAction({ onSuccess: family.reload });
   return (
-    <main className="container customer-page stack">
+    <main className="page customer-page stack">
       <div className="customer-page-heading">
         <div>
           <h1>My family</h1>
           <p>Arrange help for the people who matter, wherever you are.</p>
         </div>
-        <button className="btn lime" onClick={() => setEditing("new")}>
+        <button className="btn primary" onClick={() => setEditing("new")}>
           <Plus size={19} /> Add family member
         </button>
       </div>
-      <ErrorBox
+      <ErrorAlert
         message={family.error || archive.error}
         retry={family.error ? family.reload : undefined}
       />
@@ -50,13 +50,13 @@ export function FamilyPage() {
         />
       )}
       {family.loading ? (
-        <Loading />
+        <Skeleton />
       ) : family.data.length ? (
         <div className="customer-family-grid">
           {family.data.map((member) => (
             <Card key={member.id} className="family-card">
               <div className="row spread">
-                <Avatar name={member.name} large />
+                <Avatar name={member.name} size="lg" />
                 <div className="row">
                   <button
                     title="Edit family profile"
@@ -112,7 +112,7 @@ export function FamilyPage() {
                   Booking history
                 </Link>
                 <Link
-                  className="btn lime"
+                  className="btn primary"
                   to="/discover"
                   state={{ family: member }}
                 >
@@ -125,16 +125,16 @@ export function FamilyPage() {
       ) : (
         !family.error &&
         !editing && (
-          <Empty title="Your household starts here">
+          <EmptyState title="Your household starts here">
             <UsersRound size={38} />
             <p>
               Add a parent or other family member to make future bookings
               easier.
             </p>
-            <button className="btn lime" onClick={() => setEditing("new")}>
+            <button className="btn primary" onClick={() => setEditing("new")}>
               Add a family member
             </button>
-          </Empty>
+          </EmptyState>
         )
       )}
     </main>

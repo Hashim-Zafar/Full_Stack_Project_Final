@@ -1,11 +1,10 @@
+@import "./tokens.css";
 @import "./base.css";
-@import "./layout.css";
 @import "./components.css";
-@import "./discovery.css";
-@import "./bookings.css";
-@import "./responsive.css";
-
+@import "./forms.css";
+@import "./layout.css";
+@import "./pages.css";
 @import "./portal.css";
-@import "./home.css";
-
+@import "./admin.css";
+@import "./responsive.css";
 @import "./customer.css";

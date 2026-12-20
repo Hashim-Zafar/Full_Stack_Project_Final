@@ -17,7 +17,7 @@ export function FavoriteButton({
       aria-label={label}
       aria-pressed={saved}
       title={label}
-      disabled={favorites.loading || !!favorites.busy}
+      disabled={favorites.loading || !!favorites.busy || !!favorites.error}
       onClick={() => void favorites.toggle(id)}
     >
       <Heart size={18} fill={saved ? "currentColor" : "none"} />{" "}

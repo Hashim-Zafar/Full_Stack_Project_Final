@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Wallet, Receipt, CalendarRange } from "lucide-react";
-import { useResource } from "../../../api/use-resource";
-import { useCollection } from "../../../api/use-collection";
-import { query } from "../../../api/client";
+import { useResource } from "../../../hooks/use-resource";
+import { useAllPages } from "../../../hooks/use-all-pages";
+import { qs } from "../../../api/client";
 import {
   Card,
-  ErrorBox,
-  Loading,
-  Empty,
-  Pagination,
+  ErrorAlert,
+  Skeleton,
+  EmptyState,
+  Pager,
 } from "../../../components/ui";
-import { money, date } from "../../../utils/format";
-import type { Page } from "../../../types/api";
+import { money, dateOnly } from "../../../utils/format";
+import type { Page } from "../../../types";
 import type {
   CustomerPayment,
   FamilyMember,
@@ -38,22 +38,22 @@ export function SpendingPage() {
     [to, setTo] = useState(""),
     [member, setMember] = useState(""),
     [page, setPage] = useState(1);
-  const family = useCollection<FamilyMember>("/customer/family-members");
+  const family = useAllPages<FamilyMember>("/customer/family-members");
   const valid = !from || !to || from <= to;
-  const params = query({
+  const params = qs({
     from: startDay(from),
     to: endDay(to),
     familyMemberId: member || undefined,
   });
   const analytics = useResource<Spending>(
-    valid ? "/customer/spending?" + params : null,
+    valid ? "/customer/spending" + params : null,
   );
   const payments = useResource<Page<CustomerPayment>>(
-    valid ? "/customer/payments?" + params + "&page=" + page : null,
+    valid ? "/customer/payments" + qs({ from: startDay(from), to: endDay(to), familyMemberId: member || undefined, page }) : null,
   );
   const d = valid ? analytics.data : null;
   return (
-    <main className="container customer-page stack">
+    <main className="page customer-page stack">
       <div className="customer-page-heading">
         <div>
           <h1>Spending & receipts</h1>
@@ -70,7 +70,7 @@ export function SpendingPage() {
         </div>
         <div className="row wrap">
           <button
-            className={"btn " + (!from && !to ? "lime" : "ghost")}
+            className={"btn " + (!from && !to ? "primary" : "ghost")}
             onClick={() => {
               setFrom("");
               setTo("");
@@ -142,7 +142,7 @@ export function SpendingPage() {
           </label>
         </div>
       </Card>
-      <ErrorBox
+      <ErrorAlert
         message={
           !valid
             ? "Choose an end date on or after the start date."
@@ -160,7 +160,7 @@ export function SpendingPage() {
       />
       {valid &&
         (analytics.loading && !d ? (
-          <Loading />
+          <Skeleton />
         ) : (
           d && (
             <>
@@ -188,7 +188,7 @@ export function SpendingPage() {
                 </Card>
               </div>
               <MonthlyChart rows={d.monthly} />
-              <div className="grid2">
+              <div className="form-grid">
                 <SpendingBreakdown
                   title="By service category"
                   groups={d.byCategory}
@@ -207,7 +207,7 @@ export function SpendingPage() {
         <Card>
           <h2>Payment history</h2>
           {payments.loading ? (
-            <Loading />
+            <Skeleton />
           ) : payments.data?.items.length ? (
             <>
               <div className="customer-table-wrap">
@@ -231,7 +231,7 @@ export function SpendingPage() {
                           <small>{p.providerName}</small>
                         </td>
                         <td>{p.recipientName}</td>
-                        <td>{date(p.settledAt)}</td>
+                        <td>{dateOnly(p.settledAt)}</td>
                         <td>
                           <strong>{money(p.totalAmount)}</strong>
                         </td>
@@ -243,7 +243,7 @@ export function SpendingPage() {
                   </tbody>
                 </table>
               </div>
-              <Pagination
+              <Pager
                 page={page}
                 total={payments.data.total}
                 limit={payments.data.limit}
@@ -252,9 +252,9 @@ export function SpendingPage() {
             </>
           ) : (
             !payments.error && (
-              <Empty title="No settled payments found">
+              <EmptyState title="No settled payments found">
                 <p>Receipts become available after a booking is settled.</p>
-              </Empty>
+              </EmptyState>
             )
           )}
         </Card>

@@ -1,21 +1,21 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Heart, History, Star, MapPin } from "lucide-react";
-import { useResource } from "../../../api/use-resource";
+import { useResource } from "../../../hooks/use-resource";
 import {
   Avatar,
   Card,
-  Empty,
-  ErrorBox,
-  Loading,
-  Pagination,
-  Verified,
+  EmptyState,
+  ErrorAlert,
+  Skeleton,
+  Pager,
+  Badge,
 } from "../../../components/ui";
-import type { Page } from "../../../types/api";
+import type { Page } from "../../../types";
 import { useFavorites } from "../shared/favorites-context";
 import { FavoriteButton } from "../shared/favorite-button";
 import type { SavedProvider } from "../customer-types";
-import { date } from "../../../utils/format";
+import { dateOnly } from "../../../utils/format";
 export function SavedProvidersPage() {
   const [tab, setTab] = useState<"favorites" | "recent">("favorites");
   const [page, setPage] = useState(1);
@@ -37,7 +37,7 @@ export function SavedProvidersPage() {
       setPage(currentPage);
   }, [tab, loading, page, currentPage]);
   return (
-    <main className="container customer-page stack">
+    <main className="page customer-page stack">
       <div className="customer-page-heading">
         <div>
           <h1>Saved providers</h1>
@@ -45,13 +45,13 @@ export function SavedProvidersPage() {
             Keep trusted professionals close for the next time you need help.
           </p>
         </div>
-        <Link className="btn lime" to="/discover">
+        <Link className="btn primary" to="/discover">
           Find providers <ArrowUpRight size={17} />
         </Link>
       </div>
       <div className="segmented customer-tabs">
         <button
-          className={tab === "favorites" ? "selected" : ""}
+          aria-pressed={tab === "favorites"}
           onClick={() => {
             setTab("favorites");
             setPage(1);
@@ -60,7 +60,7 @@ export function SavedProvidersPage() {
           <Heart size={16} /> Favourites
         </button>
         <button
-          className={tab === "recent" ? "selected" : ""}
+          aria-pressed={tab === "recent"}
           onClick={() => {
             setTab("recent");
             setPage(1);
@@ -69,7 +69,7 @@ export function SavedProvidersPage() {
           <History size={16} /> Recently booked
         </button>
       </div>
-      <ErrorBox
+      <ErrorAlert
         message={error}
         retry={() => {
           fav.reload();
@@ -77,7 +77,7 @@ export function SavedProvidersPage() {
         }}
       />
       {loading ? (
-        <Loading />
+        <Skeleton />
       ) : list.length ? (
         <>
           <div className="customer-family-grid">
@@ -88,13 +88,13 @@ export function SavedProvidersPage() {
                   {p ? (
                     <>
                       <div className="row spread">
-                        <Avatar name={p.businessName || p.name} large />
+                        <Avatar name={p.businessName || p.name} size="lg" />
                         <FavoriteButton id={p.id} />
                       </div>
                       <div>
                         <h2>{p.businessName || p.name}</h2>
                         <div className="row wrap">
-                          <Verified />
+                          <Badge tone="success">Verified</Badge>
                           <span className="chip">
                             {p.isOnline ? "Online" : "Offline"}
                           </span>
@@ -116,10 +116,10 @@ export function SavedProvidersPage() {
                       )}
                       {row.lastBookedAt && (
                         <small className="muted">
-                          Last booked {date(row.lastBookedAt)}
+                          Last booked {dateOnly(row.lastBookedAt)}
                         </small>
                       )}
-                      <Link className="btn lime full" to={"/providers/" + p.id}>
+                      <Link className="btn primary full" to={"/providers/" + p.id}>
                         View profile <ArrowUpRight size={16} />
                       </Link>
                     </>
@@ -144,7 +144,7 @@ export function SavedProvidersPage() {
               );
             })}
           </div>
-          <Pagination
+          <Pager
             page={page}
             limit={limit}
             total={total}
@@ -153,7 +153,7 @@ export function SavedProvidersPage() {
         </>
       ) : (
         !error && (
-          <Empty
+          <EmptyState
             title={
               tab === "favorites" ? "No favourites yet" : "No recent providers"
             }
@@ -164,10 +164,10 @@ export function SavedProvidersPage() {
                 ? "Tap the heart on a provider to save them here."
                 : "Your previously booked providers will appear here."}
             </p>
-            <Link to="/discover" className="btn lime">
+            <Link to="/discover" className="btn primary">
               Find a service
             </Link>
-          </Empty>
+          </EmptyState>
         )
       )}
     </main>

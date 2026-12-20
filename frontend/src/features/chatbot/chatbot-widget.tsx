@@ -8,7 +8,7 @@ import {
   Bot,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useResource } from "../../api/use-resource";
+import { useResource } from "../../hooks/use-resource";
 import { useSupportChat } from "./use-support-chat";
 import "./chatbot.css";
 

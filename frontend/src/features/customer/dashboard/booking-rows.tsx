@@ -1,7 +1,7 @@
 import { ArrowUpRight, CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import { StatusBadge } from "../../../components/ui";
-import { date } from "../../../utils/format";
+import { dateOnly } from "../../../utils/format";
 import type { BookingSummary } from "../customer-types";
 export function BookingRows({
   bookings,
@@ -31,7 +31,7 @@ export function BookingRows({
           <div className="grow">
             <strong>{b.serviceName}</strong>
             <small>
-              For {b.recipientName} · {date(b.scheduledAt || b.createdAt)}
+              For {b.recipientName} · {dateOnly(b.scheduledAt || b.createdAt)}
             </small>
           </div>
           <StatusBadge status={b.status} />

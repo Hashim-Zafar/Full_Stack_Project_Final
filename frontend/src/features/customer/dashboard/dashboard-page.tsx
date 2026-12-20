@@ -11,8 +11,8 @@ import {
   Bell,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useResource } from "../../../api/use-resource";
-import { Card, ErrorBox, Loading } from "../../../components/ui";
+import { useResource } from "../../../hooks/use-resource";
+import { Card, ErrorAlert, Skeleton } from "../../../components/ui";
 import { useAuth } from "../../auth/auth-context";
 import { money } from "../../../utils/format";
 import type { CustomerDashboard } from "../customer-types";
@@ -22,13 +22,13 @@ export function CustomerDashboardPage() {
   const dashboard = useResource<CustomerDashboard>("/customer/dashboard");
   const d = dashboard.data;
   return (
-    <main className="customer-page container stack">
+    <main className="customer-page page stack">
       <section className="customer-hero">
-        <div className="stack hero-copy">
+        <div className="stack customer-hero-copy">
           <p className="hero-kicker">Your Haazir workspace</p>
           <h1>Good to see you, {user?.name.split(" ")[0]}.</h1>
           <p>Get reliable help at home, even when you're miles away.</p>
-          <Link className="btn lime hero-cta" to="/discover">
+          <Link className="btn primary hero-cta" to="/discover">
             <Search size={19} /> Find a service <ArrowRight size={18} />
           </Link>
         </div>
@@ -43,9 +43,9 @@ export function CustomerDashboardPage() {
           </div>
         </div>
       </section>
-      <ErrorBox message={dashboard.error} retry={dashboard.reload} />
+      <ErrorAlert message={dashboard.error} retry={dashboard.reload} />
       {dashboard.loading && !d ? (
-        <Loading />
+        <Skeleton />
       ) : (
         d && (
           <>
