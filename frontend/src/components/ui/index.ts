@@ -14,3 +14,4 @@ export * from "./tabs";
 export * from "./stars";
 export * from "./stats";
 export * from "./toast";
+export * from "./date-tile";

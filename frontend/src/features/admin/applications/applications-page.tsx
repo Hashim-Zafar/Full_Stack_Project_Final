@@ -3,7 +3,7 @@ import { FileCheck2, Users, User } from "lucide-react";
 import { usePaged } from "../../../hooks/use-paged";
 import { useAllPages } from "../../../hooks/use-all-pages";
 import type { ApplicationStatus, ApplicationSummary, CatalogService } from "../../../types";
-import { AsyncBlock, Card, EmptyState, PageHeader, Pager, Tabs, ToneBadge } from "../../../components/ui";
+import { AsyncBlock, Avatar, Card, EmptyState, PageHeader, Pager, Tabs, ToneBadge } from "../../../components/ui";
 import { cityLabel } from "../../../constants/places";
 import { dateTime } from "../../../utils/format";
 
@@ -45,8 +45,13 @@ export function ApplicationsPage() {
                 {list.items.map((a) => (
                   <tr key={a.id} className="clickable" onClick={() => navigate(`/admin/applications/${a.id}`)}>
                     <td>
-                      <strong>{a.name}</strong>
-                      <div className="muted tiny">{a.email}</div>
+                      <span className="row">
+                        <Avatar name={a.name} size="sm" />
+                        <span>
+                          <strong>{a.name}</strong>
+                          <div className="muted tiny">{a.email}</div>
+                        </span>
+                      </span>
                     </td>
                     <td>
                       <span className="row" style={{ gap: 6 }}>

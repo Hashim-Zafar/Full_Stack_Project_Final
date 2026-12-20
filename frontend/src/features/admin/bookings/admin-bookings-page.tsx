@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { ClipboardList } from "lucide-react";
 import { usePaged } from "../../../hooks/use-paged";
 import type { Booking, BookingStatus } from "../../../types";
-import { AsyncBlock, Card, EmptyState, PageHeader, Pager, StatusBadge } from "../../../components/ui";
+import { AsyncBlock, Card, DateTile, EmptyState, PageHeader, Pager, StatusBadge } from "../../../components/ui";
 import { ALL_STATUSES, STATUS_META } from "../../../constants/status";
 import { cityLabel } from "../../../constants/places";
 import { dateTime, shortId } from "../../../utils/format";
@@ -47,8 +47,13 @@ export function AdminBookingsPage() {
                   return (
                     <tr key={b.id} className="clickable" onClick={() => navigate(`/admin/bookings/${b.id}`)}>
                       <td>
-                        <strong>{b.service?.name}</strong>
-                        <div className="muted tiny mono">{shortId(b.id)}</div>
+                        <span className="row">
+                          <DateTile date={b.scheduledAt} immediate={!b.scheduledAt} />
+                          <span>
+                            <strong>{b.service?.name}</strong>
+                            <div className="muted tiny mono">{shortId(b.id)}</div>
+                          </span>
+                        </span>
                       </td>
                       <td className="small">
                         {b.customer?.name ?? "—"} → {b.provider?.user?.name ?? "—"}

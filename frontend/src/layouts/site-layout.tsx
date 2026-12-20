@@ -1,37 +1,46 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
-import { CalendarCheck, Compass, LogOut, MapPinned, Bell, UserRound } from "lucide-react";
+import { Bell, CalendarCheck, Compass, Heart, House, UsersRound, Wallet } from "lucide-react";
 import { useAuth } from "../features/auth/auth-context";
-import { Avatar } from "../components/ui";
 import { homeFor } from "../app/role-routes";
-import { Brand } from "./brand";
 import { CustomerWorkspace } from "../features/customer/shared/favorites-context";
-import { CustomerNav } from "../features/customer/shared/customer-nav";
+import { Brand } from "./brand";
 import { NotificationBell } from "./notification-bell";
+import { AccountMenu } from "./account-menu";
+import { SiteFooter } from "./site-footer";
 
-/** Marketing pages, discovery and the customer area share this top navigation. */
+const CUSTOMER_LINKS = [
+  { to: "/customer", label: "Home", icon: House, end: true },
+  { to: "/discover", label: "Find services", icon: Compass },
+  { to: "/bookings", label: "Bookings", icon: CalendarCheck },
+  { to: "/customer/family", label: "Family", icon: UsersRound },
+  { to: "/customer/saved", label: "Saved", icon: Heart },
+  { to: "/customer/spending", label: "Spending", icon: Wallet },
+];
+
+/** Marketing pages, discovery and the customer area share one top navigation. */
 export function SiteLayout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const customer = user?.role === "CUSTOMER";
   return (
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <Brand />
+          <Brand to={customer ? "/customer" : "/"} />
           <nav className="topnav desktop" aria-label="Main">
-            <NavLink to="/discover">
-              <Compass size={16} /> Find services
-            </NavLink>
-            {customer && (
+            {customer ? (
+              CUSTOMER_LINKS.map(({ to, label, icon: Icon, end }) => (
+                <NavLink key={to} to={to} end={end}>
+                  <Icon size={16} /> <span>{label}</span>
+                </NavLink>
+              ))
+            ) : (
               <>
-                <NavLink to="/bookings">
-                  <CalendarCheck size={16} /> My bookings
+                <NavLink to="/discover">
+                  <Compass size={16} /> <span>Find services</span>
                 </NavLink>
-                <NavLink to="/addresses">
-                  <MapPinned size={16} /> Addresses
-                </NavLink>
+                {!user && <NavLink to="/apply">For professionals</NavLink>}
               </>
             )}
-            {!user && <NavLink to="/apply">Become a provider</NavLink>}
           </nav>
           <div className="topbar-actions">
             {!user && (
@@ -39,7 +48,7 @@ export function SiteLayout() {
                 <Link className="btn quiet sm" to="/login">
                   Sign in
                 </Link>
-                <Link className="btn primary sm" to="/register">
+                <Link className="btn sm" to="/register">
                   Get started
                 </Link>
               </>
@@ -52,38 +61,36 @@ export function SiteLayout() {
             {customer && (
               <>
                 <NotificationBell to="/notifications" />
-                <Link className="user-chip" to="/account">
-                  <Avatar name={user.name} size="sm" />
-                  <span className="name">{user.name.split(" ")[0]}</span>
-                </Link>
-                <button className="icon-btn hide-mobile" aria-label="Sign out" onClick={logout}>
-                  <LogOut size={18} />
-                </button>
+                <AccountMenu />
               </>
             )}
           </div>
         </div>
       </header>
-      {customer ? <CustomerWorkspace><CustomerNav /><Outlet /></CustomerWorkspace> : <Outlet />}
-      <footer className="footer">
-        <div className="footer-inner">
-          <span>© Haazir · Twin-cities home services · Demonstration platform with fictional data</span>
-          <span>Islamabad · Rawalpindi</span>
-        </div>
-      </footer>
+      {customer ? (
+        <CustomerWorkspace>
+          <Outlet />
+        </CustomerWorkspace>
+      ) : (
+        <Outlet />
+      )}
+      <SiteFooter />
       {customer && (
         <nav className="mobile-nav" aria-label="Customer">
+          <NavLink to="/customer" end>
+            <House size={20} /> Home
+          </NavLink>
           <NavLink to="/discover">
             <Compass size={20} /> Discover
           </NavLink>
           <NavLink to="/bookings">
             <CalendarCheck size={20} /> Bookings
           </NavLink>
+          <NavLink to="/customer/family">
+            <UsersRound size={20} /> Family
+          </NavLink>
           <NavLink to="/notifications">
             <Bell size={20} /> Alerts
-          </NavLink>
-          <NavLink to="/account">
-            <UserRound size={20} /> Account
           </NavLink>
         </nav>
       )}

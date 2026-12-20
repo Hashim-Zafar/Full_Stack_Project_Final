@@ -1,11 +1,12 @@
-import { useAuth } from "../../auth/auth-context";
-import { FavoriteButton } from "../shared/favorite-button";
 import { Link, useLocation } from "react-router-dom";
-import { MapPin, Sparkles, Users } from "lucide-react";
+import { BadgeCheck, MapPin, Sparkles, Star, Users } from "lucide-react";
 import type { PublicProvider } from "../../../types";
-import { Avatar, Badge, Stars } from "../../../components/ui";
+import { Avatar, Badge } from "../../../components/ui";
 import { cityLabel } from "../../../constants/places";
 import { money } from "../../../utils/format";
+import { serviceIcon } from "../../../utils/service-icon";
+import { useAuth } from "../../auth/auth-context";
+import { FavoriteButton } from "../shared/favorite-button";
 
 export const providerDisplayName = (p: Pick<PublicProvider, "name" | "businessName" | "businessType">) =>
   p.businessType === "TEAM" && p.businessName ? p.businessName : p.name;
@@ -16,53 +17,64 @@ export function ProviderCard({ provider: p, serviceId, compact }: { provider: Pu
   const { state } = useLocation();
   const name = providerDisplayName(p);
   const offer = p.offerings.find((o) => o.serviceId === serviceId) ?? p.offerings[0];
+  const OfferIcon = serviceIcon(offer?.name);
   return (
     <div className="provider-card-wrap">
-    <Link state={state} className="provider-card" to={`/providers/${p.id}${serviceId ? `?serviceId=${serviceId}` : ""}`}>
-      <div className="row-top">
-        <Avatar name={name} square lime={p.businessType === "TEAM"} />
-        <div className="grow">
-          <div className="row spread">
-            <strong className="truncate">{name}</strong>
-            {p.matchScore !== undefined && (
-              <span className="match" title="Recommendation score">
-                <Sparkles size={13} /> {Math.round(p.matchScore)}
-              </span>
-            )}
-          </div>
-          <div className="row wrap small muted" style={{ gap: "4px 10px" }}>
-            {p.rating !== null ? (
-              <span className="row" style={{ gap: 4 }}>
-                <Stars value={p.rating} size={12} /> {p.rating.toFixed(1)} ({p.reviewCount})
-              </span>
-            ) : (
-              <span>New provider</span>
-            )}
-            <span className="row" style={{ gap: 4 }}>
-              <MapPin size={12} />
-              {p.distanceKm !== null ? `${p.distanceKm.toFixed(1)} km` : cityLabel(p.city)}
+      <Link state={state} className="provider-card" to={`/providers/${p.id}${serviceId ? `?serviceId=${serviceId}` : ""}`}>
+        <div className="pc-head">
+          <Avatar name={name} square lime={p.businessType === "TEAM"} />
+          <div className="grow">
+            <strong className="pc-name">{name}</strong>
+            <span className="pc-sub">
+              <BadgeCheck size={13} /> Verified
+              {p.businessType === "TEAM" && (
+                <>
+                  {" · "}
+                  <Users size={12} /> Team
+                </>
+              )}
             </span>
           </div>
         </div>
-      </div>
-      {!compact && <p className="muted small clamp-2">{p.description}</p>}
-      <div className="row wrap" style={{ gap: 6 }}>
-        {p.businessType === "TEAM" && (
-          <Badge tone="dark" plain>
-            <Users size={12} /> Team
-          </Badge>
-        )}
-        <Badge tone={p.isOnline ? "success" : "neutral"}>{p.isOnline ? "Online now" : "Offline"}</Badge>
-        {p.experienceYears > 0 && <Badge plain>{p.experienceYears} yrs exp.</Badge>}
-      </div>
-      {offer && (
+        <div className="pc-facts">
+          <Badge tone={p.isOnline ? "success" : "neutral"}>{p.isOnline ? "Online" : "Offline"}</Badge>
+          <span className={"pc-rating" + (p.rating === null ? " new" : "")}>
+            <Star size={13} fill={p.rating !== null ? "currentColor" : "none"} />
+            {p.rating !== null ? `${p.rating.toFixed(1)} · ${p.reviewCount}` : "New"}
+          </span>
+          <span>
+            <MapPin size={13} /> {p.distanceKm !== null ? `${p.distanceKm.toFixed(1)} km` : cityLabel(p.city)}
+          </span>
+          {p.experienceYears > 0 && <span>{p.experienceYears} yrs</span>}
+          {p.matchScore !== undefined && (
+            <span className="match" title="Recommendation score">
+              <Sparkles size={12} /> {Math.round(p.matchScore)}% match
+            </span>
+          )}
+        </div>
+        {!compact && <p className="muted small clamp-2">{p.description}</p>}
         <div className="provider-card-foot">
-          <span className="small">{offer.name}</span>
-          <span className="num small strong">from {money(offer.inspectionFee)}</span>
+          {offer ? (
+            <span className="row small" style={{ gap: 8 }}>
+              <span className="pc-offer-icon">
+                <OfferIcon size={15} />
+              </span>
+              {offer.name}
+              {p.offerings.length > 1 && <span className="muted">+{p.offerings.length - 1}</span>}
+            </span>
+          ) : (
+            <span />
+          )}
+          <span className="pc-price">
+            <small>from</small> {offer ? money(offer.inspectionFee) : "—"}
+          </span>
+        </div>
+      </Link>
+      {user?.role === "CUSTOMER" && (
+        <div className="provider-save">
+          <FavoriteButton id={p.id} />
         </div>
       )}
-    </Link>
-    {user?.role === "CUSTOMER" && <div className="provider-save"><FavoriteButton id={p.id} text /></div>}
     </div>
   );
 }

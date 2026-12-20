@@ -1,36 +1,4 @@
 /* Customer workspace: shared obsidian and lime, calm paper surfaces. */
-.customer-nav {
-  background: #fff;
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: var(--topbar-h);
-  z-index: 20;
-}
-.customer-nav nav {
-  max-width: 1240px;
-  margin: auto;
-  padding: 0 clamp(16px, 4vw, 48px);
-  display: flex;
-  gap: 24px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.customer-nav a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--muted);
-  text-decoration: none;
-  padding: 16px 0 13px;
-  border-bottom: 3px solid transparent;
-}
-.customer-nav a.active {
-  color: var(--ink);
-  border-color: #8bbc29;
-}
 .customer-page {
   gap: 24px;
 }
@@ -446,9 +414,6 @@
   .customer-family-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .customer-nav nav {
-    gap: 20px;
-  }
   .customer-dashboard-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -476,13 +441,6 @@
   .customer-spending-stats,
   .spend-filter-fields {
     grid-template-columns: 1fr;
-  }
-  .customer-nav nav {
-    gap: 17px;
-  }
-  .customer-nav a {
-    padding: 12px 0 10px;
-    font-size: 13px;
   }
   .booking-arrow {
     display: none;
@@ -523,24 +481,6 @@
   max-width: 280px;
 }
 @media (max-width: 650px) {
-  .customer-nav nav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 8px;
-    padding-inline: 12px;
-    overflow: visible;
-  }
-  .customer-nav a {
-    justify-content: center;
-    font-size: 11px;
-    padding: 10px 0 8px;
-    gap: 5px;
-  }
-  .customer-nav a svg {
-    flex: none;
-    width: 15px;
-    height: 15px;
-  }
   .customer-text-link {
     white-space: nowrap;
   }

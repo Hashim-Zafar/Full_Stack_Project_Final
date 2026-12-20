@@ -2,11 +2,12 @@ import { useSearchParams } from "react-router-dom";
 import { useAllPages } from "../../../hooks/use-all-pages";
 import type { FamilyMember } from "../customer-types";
 import { Link } from "react-router-dom";
-import { CalendarX, ChevronRight, Plus } from "lucide-react";
+import { CalendarX, Plus } from "lucide-react";
 import { qs } from "../../../api/client";
 import type { Booking, BookingStatus } from "../../../types";
-import { AsyncBlock, Card, EmptyState, PageHeader, Pager, StatusBadge, Tabs } from "../../../components/ui";
-import { dateTime, shortId } from "../../../utils/format";
+import { AsyncBlock, Card, EmptyState, PageHeader, Pager, Segmented } from "../../../components/ui";
+import { BookingRow } from "../shared/booking-row";
+import { shortId } from "../../../utils/format";
 import { employeeName } from "../../requests/booking-helpers";
 import { useState } from "react";
 
@@ -49,21 +50,40 @@ export function BookingsPage() {
           </Link>
         }
       />
-      <label className="field">Filter by recipient
-        <select value={member} onChange={(e) => { setMember(e.target.value); setPage(1); }}>
-          <option value="">All recipients</option>
-          {family.data.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-        </select>
-      </label>
-      <Tabs
-        label="Booking status"
-        value={tab}
-        tabs={TABS}
-        onChange={(v) => {
-          setTab(v);
-          setPage(1);
-        }}
-      />
+      <div className="toolbar">
+        <Segmented
+          label="Booking group"
+          value={(["", "Active", "Upcoming", "Closed"] as Filter[]).includes(tab) ? tab || "ALL" : "STATUS"}
+          options={[
+            { value: "ALL", label: "All" },
+            { value: "Active", label: "Active" },
+            { value: "Upcoming", label: "Upcoming" },
+            { value: "Closed", label: "Closed" },
+          ]}
+          onChange={(v) => {
+            setTab(v === "ALL" ? "" : (v as Filter));
+            setPage(1);
+          }}
+        />
+        <div className="row wrap toolbar-filters">
+          <select className="input" aria-label="Exact status" value={TABS.slice(4).some((t) => t.value === tab) ? tab : ""} onChange={(e) => { setTab(e.target.value as Filter); setPage(1); }}>
+            <option value="">Any status</option>
+            {TABS.slice(4).map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+          <select className="input" aria-label="Recipient" value={member} onChange={(e) => { setMember(e.target.value); setPage(1); }}>
+            <option value="">All recipients</option>
+            {family.data.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
       <Card flush>
         <AsyncBlock
           loading={list.loading}
@@ -76,27 +96,20 @@ export function BookingsPage() {
             </EmptyState>
           }
         >
-          <div className="list">
-            {filtered.slice((page - 1) * limit, page * limit).map((b) => {
-              const staff = employeeName(b.assignedEmployee);
-              return (
-                <Link key={b.id} className="list-row" to={`/bookings/${b.id}`}>
-                  <div className="grow stack-sm" style={{ gap: 2 }}>
-                    <div className="row wrap" style={{ gap: 8 }}>
-                      <strong>{b.service?.name ?? "Service"}</strong>
-                      <span className="muted small">with {b.provider?.user?.name ?? "provider"}{staff && ` · ${staff}`}</span>
-                    </div>
-                    <div className="meta">
-                      <span className="mono">{shortId(b.id)}</span>
-                      <span>{b.scheduledAt ? dateTime(b.scheduledAt) : `Immediate · ${dateTime(b.createdAt)}`}</span>
-                      <span>For {b.recipientName}</span>
-                    </div>
-                  </div>
-                  <StatusBadge status={b.status} />
-                  <ChevronRight size={18} className="muted hide-mobile" />
-                </Link>
-              );
-            })}
+          <div className="booking-rows padded">
+            {filtered.slice((page - 1) * limit, page * limit).map((b) => (
+              <BookingRow
+                key={b.id}
+                id={b.id}
+                serviceName={b.service?.name ?? "Service"}
+                recipientName={b.recipientName}
+                provider={b.provider?.user?.name}
+                scheduledAt={b.scheduledAt}
+                createdAt={b.createdAt}
+                status={b.status}
+                extra={employeeName(b.assignedEmployee) ? `technician ${employeeName(b.assignedEmployee)}` : shortId(b.id)}
+              />
+            ))}
           </div>
           <Pager page={page} total={filtered.length} limit={limit} onPage={setPage} />
         </AsyncBlock>

@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  ArrowUpRight,
   CalendarDays,
   Clock,
   FileCheck,
@@ -12,7 +11,8 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useResource } from "../../../hooks/use-resource";
-import { Card, ErrorAlert, Skeleton } from "../../../components/ui";
+import { Card, ErrorAlert, Skeleton, Stat } from "../../../components/ui";
+import { NextVisit } from "./next-visit";
 import { useAuth } from "../../auth/auth-context";
 import { money } from "../../../utils/format";
 import type { CustomerDashboard } from "../customer-types";
@@ -25,23 +25,19 @@ export function CustomerDashboardPage() {
     <main className="customer-page page stack">
       <section className="customer-hero">
         <div className="stack customer-hero-copy">
-          <p className="hero-kicker">Your Haazir workspace</p>
+          <p className="hero-kicker">{new Intl.DateTimeFormat("en-PK", { timeZone: "Asia/Karachi", weekday: "long", day: "numeric", month: "long" }).format(new Date())}</p>
           <h1>Good to see you, {user?.name.split(" ")[0]}.</h1>
-          <p>Get reliable help at home, even when you're miles away.</p>
-          <Link className="btn primary hero-cta" to="/discover">
-            <Search size={19} /> Find a service <ArrowRight size={18} />
-          </Link>
-        </div>
-        <div className="hero-side">
-          <div className="hero-orbit" />
-          <div className="hero-house">
-            <UsersRound size={42} strokeWidth={1.4} />
-          </div>
-          <div className="hero-side-caption">
-            <strong>Here for your household.</strong>
-            <span>Islamabad · Rawalpindi</span>
+          <p>Reliable help at home — for you and the people you look after.</p>
+          <div className="row wrap">
+            <Link className="btn primary hero-cta" to="/discover">
+              <Search size={18} /> Find a service
+            </Link>
+            <Link className="btn hero-ghost" to="/customer/family">
+              <UsersRound size={18} /> Family profiles
+            </Link>
           </div>
         </div>
+        <NextVisit booking={d?.upcoming[0]} />
       </section>
       <ErrorAlert message={dashboard.error} retry={dashboard.reload} />
       {dashboard.loading && !d ? (
@@ -50,43 +46,18 @@ export function CustomerDashboardPage() {
         d && (
           <>
             <div className="customer-stat-grid">
-              {[
-                {
-                  name: "Active bookings",
-                  value: d.activeBookings,
-                  Icon: CalendarDays,
-                  to: "/bookings?tab=Active",
-                },
-                {
-                  name: "Pending requests",
-                  value: d.pendingRequests,
-                  Icon: Clock,
-                  to: "/bookings?status=REQUESTED",
-                },
-                {
-                  name: "Quotations to review",
-                  value: d.quotationsAwaitingApproval,
-                  Icon: FileCheck,
-                  to: "/bookings?status=QUOTATION_PENDING",
-                },
-                {
-                  name: "Spent this month",
-                  value: money(d.monthSpent),
-                  Icon: Wallet,
-                  to: "/customer/spending",
-                },
-              ].map(({ name, value, Icon, to }) => (
-                <Link className="customer-stat" to={to} key={name}>
-                  <div className="row spread">
-                    <span className="service-icon">
-                      <Icon size={20} />
-                    </span>
-                    <ArrowUpRight size={17} />
-                  </div>
-                  <small>{name}</small>
-                  <strong>{value}</strong>
-                </Link>
-              ))}
+              <Link to="/bookings?tab=Active">
+                <Stat label="Active bookings" value={d.activeBookings} icon={CalendarDays} tone="info" />
+              </Link>
+              <Link to="/bookings?status=REQUESTED">
+                <Stat label="Waiting for a provider" value={d.pendingRequests} icon={Clock} tone="warn" />
+              </Link>
+              <Link to="/bookings?status=QUOTATION_PENDING">
+                <Stat label="Quotes to review" value={d.quotationsAwaitingApproval} icon={FileCheck} tone="lime" variant={d.quotationsAwaitingApproval ? "lime" : undefined} hint={d.quotationsAwaitingApproval ? "Needs your decision" : undefined} />
+              </Link>
+              <Link to="/customer/spending">
+                <Stat label="Spent this month" value={money(d.monthSpent)} icon={Wallet} variant="dark" hint={`${money(d.totalSpent)} all time`} />
+              </Link>
             </div>
             <div className="customer-dashboard-grid">
               <div className="stack">
@@ -154,14 +125,6 @@ export function CustomerDashboardPage() {
                       <small>{d.unreadNotifications} unread</small>
                     </div>
                     <ArrowRight size={17} />
-                  </Link>
-                </Card>
-                <Card className="customer-spend-summary">
-                  <p>Total settled spending</p>
-                  <strong>{money(d.totalSpent)}</strong>
-                  <span className="muted">All time · simulated payments</span>
-                  <Link className="btn ghost" to="/customer/spending">
-                    View spending <ArrowRight size={17} />
                   </Link>
                 </Card>
               </div>
