@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useRef } from "react";
 import { Outlet } from "react-router-dom";
+import { ChatbotWidget } from "../../chatbot/chatbot-widget";
 import { useCollection } from "../../../api/use-collection";
 import { api, errorText } from "../../../api/client";
 import type { SavedProvider } from "../customer-types";
@@ -48,6 +49,7 @@ export function CustomerWorkspace() {
       }}
     >
       <Outlet />
+      <ChatbotWidget />
     </Context.Provider>
   );
 }

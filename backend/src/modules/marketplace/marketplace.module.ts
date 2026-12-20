@@ -1,4 +1,5 @@
 import { CustomerModule } from '../customer/customer.module';
+import { ChatbotModule } from '../chatbot/chatbot.module';
 import { Global, Module } from '@nestjs/common';
 import { ProviderEligibilityService } from '../providers/services/provider-eligibility.service';
 import { AuditModule } from '../audit/audit.module';
@@ -26,6 +27,7 @@ import { ProviderEmployeesModule } from '../provider-employees/provider-employee
     RecommendationsModule,
     AdminModule,
     CustomerModule,
+    ChatbotModule,
   ],
   providers: [ProviderEligibilityService],
   exports: [ProviderEligibilityService],
