@@ -43,3 +43,6 @@ New providers apply at `/apply`. They can sign in only after a platform manager 
 - **Demo data.** Payments are simulated, and documents and people are fictional.
 
 Customer workspace: overview, family profiles, saved providers, spending and receipts, rebooking, and the authenticated Haazir support widget. See `docs/chatbot.md`.
+
+### Address autofill
+“Use my location” requires browser permission and normally HTTPS or localhost. When an address field is visible, coordinates are sent to a Photon reverse-geocoding endpoint (OpenStreetMap data) only on this explicit action; the user can correct the returned address. The public Photon demo endpoint is suitable for limited demo traffic, not guaranteed production availability. Set `VITE_REVERSE_GEOCODER_URL` to your own Photon-compatible endpoint for production. If lookup fails, the pin is still set and the user can enter their address manually.

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { LocateFixed, MapPin } from "lucide-react";
 import type { City, Place } from "../../types";
 import { CITIES, cityCenter } from "../../constants/places";
 import { Alert, Field } from "../ui";
+import { reverseGeocode } from "./reverse-geocode";
 
 const LocationMap = lazy(() => import("./location-map"));
 
@@ -20,6 +21,9 @@ export function LocationPicker({
   addressPlaceholder = "House, street, sector",
   showAddress = true,
   defaultOpen = false,
+  addressError,
+  pointError,
+  addressMaxLength = 500,
 }: {
   value: Place;
   onChange: (v: Place) => void;
@@ -27,26 +31,64 @@ export function LocationPicker({
   addressPlaceholder?: string;
   showAddress?: boolean;
   defaultOpen?: boolean;
+  addressError?: string;
+  pointError?: string;
+  addressMaxLength?: number;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [error, setError] = useState("");
   const [locating, setLocating] = useState(false);
-  const update = (changes: Partial<Place>) => onChange({ ...value, ...changes, addressId: undefined });
+  const revision = useRef(0);
+  const latest = useRef({ value, onChange });
+  latest.current = { value, onChange };
+  useEffect(() => () => { revision.current += 1; }, []);
+  const update = (changes: Partial<Place>) => {
+    revision.current += 1;
+    setLocating(false);
+    setError("");
+    onChange({ ...value, ...changes, addressId: undefined });
+  };
 
   function locate() {
     if (!navigator.geolocation) return setError("Your browser does not support location access.");
+    const request = ++revision.current;
+    const start = value;
+    const unchanged = () => {
+      const p = latest.current.value;
+      return request === revision.current && p.city === start.city && p.address === start.address &&
+        Object.is(p.latitude, start.latitude) && Object.is(p.longitude, start.longitude) && p.addressId === start.addressId;
+    };
+    setError("");
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (p) => {
-        update({ latitude: +p.coords.latitude.toFixed(6), longitude: +p.coords.longitude.toFixed(6) });
-        setError("");
-        setLocating(false);
+      async (p) => {
+        if (!unchanged()) { if (request === revision.current) setLocating(false); return; }
+        const latitude = +p.coords.latitude.toFixed(6);
+        const longitude = +p.coords.longitude.toFixed(6);
+        let changes: Partial<Place> = { latitude, longitude };
+        let warning = "";
+        if (showAddress) {
+          try {
+            const result = await reverseGeocode(latitude, longitude);
+            changes = { ...changes, address: result.address.slice(0, addressMaxLength), ...(result.city ? { city: result.city } : {}) };
+            if (!result.city) warning = "Address found. Confirm the selected city and address before continuing.";
+          } catch {
+            changes.address = "";
+            warning = "Location found, but the address lookup failed. Enter the service address manually.";
+          }
+        }
+        if (unchanged()) {
+          latest.current.onChange({ ...latest.current.value, ...changes, addressId: undefined });
+          setError(warning);
+        }
+        if (request === revision.current) setLocating(false);
       },
       () => {
-        setError("Could not access your location. Drop a pin on the map or type coordinates.");
+        if (request !== revision.current) return;
+        setError("Could not access your location. Allow location permission, drop a pin or type coordinates.");
         setLocating(false);
       },
-      { timeout: 10000 },
+      { timeout: 10000, enableHighAccuracy: true },
     );
   }
 
@@ -70,8 +112,8 @@ export function LocationPicker({
           </select>
         </Field>
         {showAddress && (
-          <Field label={addressLabel}>
-            <input value={value.address} maxLength={500} placeholder={addressPlaceholder} onChange={(e) => update({ address: e.target.value })} />
+          <Field label={addressLabel} error={addressError}>
+            <input value={value.address} maxLength={addressMaxLength} placeholder={addressPlaceholder} onChange={(e) => update({ address: e.target.value })} />
           </Field>
         )}
       </div>
@@ -95,17 +137,18 @@ export function LocationPicker({
         ) : (
           <Alert kind="warn">Enter valid coordinates to open the map.</Alert>
         ))}
-      <details className="coords">
+      <details className="coords" open={pointError ? true : undefined}>
         <summary className="muted small">Enter coordinates manually</summary>
         <div className="form-grid" style={{ marginTop: 10 }}>
-          <Field label="Latitude">
+          <Field label="Latitude" error={pointError && (!Number.isFinite(value.latitude) || Math.abs(value.latitude) > 90) ? pointError : undefined}>
             <input type="number" step="any" min={-90} max={90} value={Number.isFinite(value.latitude) ? value.latitude : ""} onChange={(e) => update({ latitude: e.target.valueAsNumber })} />
           </Field>
-          <Field label="Longitude">
+          <Field label="Longitude" error={pointError && (!Number.isFinite(value.longitude) || Math.abs(value.longitude) > 180) ? pointError : undefined}>
             <input type="number" step="any" min={-180} max={180} value={Number.isFinite(value.longitude) ? value.longitude : ""} onChange={(e) => update({ longitude: e.target.valueAsNumber })} />
           </Field>
         </div>
       </details>
+      {showAddress && <p className="muted tiny">Use my location sends coordinates to the address lookup service (Photon / OpenStreetMap). Check the returned address before saving.</p>}
       {error && <Alert kind="warn">{error}</Alert>}
     </div>
   );

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { LocationPicker } from "../../../components/location/location-picker";
-import { Card, ErrorAlert } from "../../../components/ui";
+import { Card, ErrorAlert, Field } from "../../../components/ui";
 import { useAction } from "../../../hooks/use-action";
+import { firstError, focusFirstInvalid, phoneError, pointError, required } from "../../../validation/common";
 import type { FamilyInput, FamilyMember } from "../customer-types";
 export function FamilyForm({
   member,
@@ -24,22 +25,21 @@ export function FamilyForm({
   });
   const [error, setError] = useState("");
   const mutation = useAction({ onSuccess: onSaved });
+  const [touched, setTouched] = useState(false);
+  const errors = {
+    name: required(draft.name, "Name", 2, 100),
+    relationship: required(draft.relationship, "Relationship", 1, 60),
+    phone: phoneError(draft.phone),
+    address: required(draft.address, "Address", 5, 500),
+    point: pointError(draft.latitude, draft.longitude),
+    consent: draft.consentConfirmed ? null : "Confirm permission to save these details.",
+  };
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (
-      draft.name.trim().length < 2 ||
-      !draft.relationship.trim() ||
-      draft.address.trim().length < 5 ||
-      !Number.isFinite(draft.latitude) ||
-      Math.abs(draft.latitude) > 90 ||
-      !Number.isFinite(draft.longitude) ||
-      Math.abs(draft.longitude) > 180 ||
-      !draft.consentConfirmed
-    ) {
-      setError(
-        "Check the name, relationship, address, coordinates and permission checkbox.",
-      );
-      return;
+    setTouched(true);
+    if (firstError(...Object.values(errors))) {
+      setError("Please fix the highlighted fields.");
+      return focusFirstInvalid(e.currentTarget as HTMLFormElement);
     }
     setError("");
     const {
@@ -69,20 +69,18 @@ export function FamilyForm({
   }
   return (
     <Card>
-      <form className="stack" onSubmit={submit}>
+      <form className="stack" noValidate onSubmit={submit}>
         <h2>{member ? "Edit family profile" : "Add a family member"}</h2>
         <div className="form-grid">
-          <label>
-            Full name
+          <Field label="Full name" error={touched ? errors.name ?? undefined : undefined}>
             <input
               required
               maxLength={100}
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
-          </label>
-          <label>
-            Relationship
+          </Field>
+          <Field label="Relationship" error={touched ? errors.relationship ?? undefined : undefined}>
             <input
               required
               maxLength={60}
@@ -92,25 +90,27 @@ export function FamilyForm({
                 setDraft({ ...draft, relationship: e.target.value })
               }
             />
-          </label>
+          </Field>
         </div>
-        <label>
-          Phone (optional)
+        <Field label="Phone (optional)" error={touched ? errors.phone ?? undefined : undefined}>
           <input
             type="tel"
             maxLength={30}
             value={draft.phone}
             onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
           />
-        </label>
+        </Field>
         <LocationPicker
+          addressError={touched ? errors.address ?? undefined : undefined}
+          pointError={touched ? errors.point ?? undefined : undefined}
           value={draft}
           onChange={(v) => setDraft({ ...draft, ...v })}
         />
-        <label className="row customer-consent">
+        <label className={"row customer-consent" + (touched && errors.consent ? " invalid-group" : "")}>
           <input
             required
             type="checkbox"
+            aria-invalid={!!(touched && errors.consent)}
             checked={draft.consentConfirmed}
             onChange={(e) =>
               setDraft({ ...draft, consentConfirmed: e.target.checked })
@@ -118,6 +118,7 @@ export function FamilyForm({
           />
           I have permission to save this person's contact and location details.
         </label>
+        {touched && errors.consent && <p className="field-error">{errors.consent}</p>}
         <ErrorAlert message={error || mutation.error} />
         <div className="row end">
           <button

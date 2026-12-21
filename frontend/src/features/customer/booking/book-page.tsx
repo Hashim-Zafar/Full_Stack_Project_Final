@@ -13,8 +13,9 @@ import { cityLabel } from "../../../constants/places";
 import { karachiIso } from "../../../utils/time";
 import { useAuth } from "../../auth/auth-context";
 import { providerDisplayName } from "../discover/provider-card";
-import { initialDraft, stepErrors, toRequestBody, type BookingDraft } from "./booking-draft";
+import { bookingErrors, initialDraft, stepErrors, toRequestBody, type BookingDraft } from "./booking-draft";
 import { PlaceStep, ProblemStep, RecipientStep } from "./booking-steps";
+import { focusFirstInvalid } from "../../../validation/common";
 import { uploadAttachment } from "../../requests/attachments-api";
 
 const STEPS = ["Who", "Where", "What & when", "Review"];
@@ -31,6 +32,7 @@ export function BookPage() {
   const family = useAllPages<FamilyMember>("/customer/family-members");
   const [draft, setDraft] = useState<BookingDraft>(() => initialDraft(user!, state as { family?: FamilyMember; rebook?: RebookDraft } | null));
   const [step, setStep] = useState(0);
+  const [touched, setTouched] = useState<Record<number, boolean>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<BookingDraft>) => setDraft((d) => ({ ...d, ...p }));
@@ -51,8 +53,14 @@ export function BookPage() {
   async function next() {
     if (busy) return;
     if (draft.familyMemberId && (family.loading || family.error || !family.data.some((f) => f.id === draft.familyMemberId))) return setError("Choose an available family profile or enter recipient details manually.");
-    const problem = stepErrors[step](draft);
-    if (problem) return setError(problem);
+    setTouched((t) => ({ ...t, [step]: true }));
+    const bad = step === STEPS.length - 1 ? stepErrors.slice(0, -1).findIndex((check) => !!check(draft)) : stepErrors[step](draft) ? step : -1;
+    if (bad !== -1) {
+      setTouched((t) => ({ ...t, [bad]: true }));
+      setStep(bad);
+      setError("Please fix the highlighted fields.");
+      return focusFirstInvalid();
+    }
     setError("");
     if (step < STEPS.length - 1) return setStep(step + 1);
     setBusy(true);
@@ -76,7 +84,7 @@ export function BookPage() {
     }
   }
 
-  const stepProps = { draft, set, family: family.data, userName: user!.name, userPhone: user!.phone ?? "" };
+  const stepProps = { draft, set, errors: touched[step] ? bookingErrors(draft) : {}, family: family.data, userName: user!.name, userPhone: user!.phone ?? "" };
   const name = providerDisplayName(p);
   return (
     <main className="page">

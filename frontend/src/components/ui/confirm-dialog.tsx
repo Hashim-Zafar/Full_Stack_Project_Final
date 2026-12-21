@@ -29,21 +29,24 @@ export function ConfirmDialog({
   onClose: () => void;
 }) {
   const [text, setText] = useState("");
+  const [touched, setTouched] = useState(false);
   const min = reason?.required ? (reason.minLength ?? 1) : 0;
   const tooShort = !!reason && text.trim().length < min;
   return (
     <Modal title={title} description={description} onClose={onClose}>
       <form
         className="stack"
+        noValidate
         onSubmit={async (e) => {
           e.preventDefault();
+          setTouched(true);
           if (tooShort) return;
           const ok = await onConfirm(text.trim());
           if (ok) onClose();
         }}
       >
         {reason && (
-          <Field label={reason.label} hint={min > 1 ? `At least ${min} characters.` : undefined}>
+          <Field label={reason.label} error={touched && tooShort ? `Enter at least ${min} characters.` : undefined} hint={min > 1 ? `At least ${min} characters.` : undefined}>
             <textarea
               value={text}
               required={reason.required}
@@ -59,7 +62,7 @@ export function ConfirmDialog({
           <button type="button" className="btn ghost" onClick={onClose}>
             Back
           </button>
-          <button className={danger ? "btn danger-solid" : "btn primary"} disabled={busy || tooShort}>
+          <button className={danger ? "btn danger-solid" : "btn primary"} disabled={busy}>
             {busy ? "Working…" : confirmLabel}
           </button>
         </div>

@@ -4,7 +4,7 @@ import { useAllPages } from "../../hooks/use-all-pages";
 import { LocationPicker } from "./location-picker";
 
 /** Customer location chooser: pick a saved address or enter a new place. */
-export function SavedPlacePicker({ value, onChange, addressLabel }: { value: Place; onChange: (v: Place) => void; addressLabel?: string }) {
+export function SavedPlacePicker({ value, onChange, addressLabel, addressError, pointError }: { value: Place; onChange: (v: Place) => void; addressLabel?: string; addressError?: string; pointError?: string }) {
   const saved = useAllPages<Address>("/addresses");
   return (
     <div className="stack">
@@ -24,7 +24,7 @@ export function SavedPlacePicker({ value, onChange, addressLabel }: { value: Pla
         </div>
       )}
       {saved.error && <span className="muted small">Saved addresses unavailable: {saved.error}</span>}
-      <LocationPicker value={value} onChange={onChange} addressLabel={addressLabel} />
+      <LocationPicker value={value} onChange={onChange} addressLabel={addressLabel} addressError={addressError} pointError={pointError} />
     </div>
   );
 }

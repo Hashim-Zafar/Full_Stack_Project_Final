@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { useAllPages } from "../../../hooks/use-all-pages";
 import type { CatalogService } from "../../../types";
 import { AsyncBlock, Field, MoneyInput } from "../../../components/ui";
+import { moneyError } from "../../../validation/common";
 import { offeringError } from "../../../validation/application";
 import { err, type StepProps } from "./step-props";
 
@@ -18,7 +19,7 @@ export function ServicesStep({ draft, set, errors }: StepProps) {
 
   return (
     <AsyncBlock loading={catalog.loading} error={catalog.error} retry={catalog.reload} hasData={active.length > 0} empty={<p className="muted">No services are open for applications yet.</p>}>
-      <div className="stack">
+      <div className={"stack" + (err(errors, "services") && (!draft.services.length || draft.services.length > 50) ? " invalid-group" : "")}>
         <p className="muted small">Pick what you offer and set your prices. The inspection fee is charged for the first visit; the price range helps customers compare.</p>
         {err(errors, "services") && <span className="field-error">{errors.services}</span>}
         {groups.map((g) => (
@@ -38,14 +39,14 @@ export function ServicesStep({ draft, set, errors }: StepProps) {
                     </button>
                     {o && (
                       <div className="form-grid offer-prices">
-                        <Field label="Inspection fee">
+                        <Field label="Inspection fee" error={moneyError(o.inspectionFee, true) ?? undefined}>
                           <MoneyInput required value={o.inspectionFee} onChange={(v) => patch(s.id, { inspectionFee: v })} />
                         </Field>
                         <div className="grid-2">
-                          <Field label="Min price">
+                          <Field label="Min price" error={moneyError(o.minPrice) ?? undefined}>
                             <MoneyInput placeholder="Optional" value={o.minPrice} onChange={(v) => patch(s.id, { minPrice: v })} />
                           </Field>
-                          <Field label="Max price">
+                          <Field label="Max price" error={moneyError(o.maxPrice) ?? (o.minPrice !== null && o.maxPrice !== null && o.minPrice > o.maxPrice ? "Maximum must be at least the minimum." : undefined)}>
                             <MoneyInput placeholder="Optional" value={o.maxPrice} onChange={(v) => patch(s.id, { maxPrice: v })} />
                           </Field>
                         </div>

@@ -4,7 +4,7 @@ import { api, errorText } from "../../api/client";
 import type { User } from "../../types";
 import { ActionFeedback, Avatar, Badge, Card, CardHead, Field, PageHeader } from "../../components/ui";
 import { label } from "../../utils/format";
-import { required } from "../../validation/common";
+import { firstError, focusFirstInvalid, phoneError, required } from "../../validation/common";
 import { useAuth } from "../auth/auth-context";
 
 /** Name and phone for any role (PATCH /users/me). Email and role are fixed. */
@@ -15,12 +15,14 @@ export function AccountPage({ inPortal }: { inPortal?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [touched, setTouched] = useState(false);
+  const errors = { name: required(name, "Name", 2, 100), phone: phoneError(phone) };
   if (!user) return null;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const problem = required(name, "Name", 2, 100);
-    if (problem) return setError(problem);
+    setTouched(true);
+    if (firstError(...Object.values(errors))) { setSuccess(""); setError(""); return focusFirstInvalid(e.currentTarget as HTMLFormElement); }
     setBusy(true);
     setError("");
     setSuccess("");
@@ -52,10 +54,10 @@ export function AccountPage({ inPortal }: { inPortal?: boolean }) {
         <form className="stack" onSubmit={save} noValidate>
           <CardHead title="Contact details" />
           <div className="form-grid">
-            <Field label="Full name">
+            <Field label="Full name" error={touched ? errors.name ?? undefined : undefined}>
               <input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
             </Field>
-            <Field label="Phone" hint="Optional">
+            <Field label="Phone" error={touched ? errors.phone ?? undefined : undefined} hint="Optional">
               <input type="tel" value={phone} maxLength={30} onChange={(e) => setPhone(e.target.value)} />
             </Field>
             <Field label="Email" hint="Email cannot be changed.">

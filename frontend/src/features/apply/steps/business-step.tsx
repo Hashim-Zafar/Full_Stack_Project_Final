@@ -34,7 +34,7 @@ export function BusinessStep({ draft, set, errors }: StepProps) {
         <textarea maxLength={2000} value={draft.description} placeholder="What you fix, areas you cover, tools and approach…" onChange={(e) => set({ description: e.target.value })} />
       </Field>
       <Field label="Years of experience" error={err(errors, "experienceYears")}>
-        <input type="number" min={0} max={70} value={draft.experienceYears} onChange={(e) => set({ experienceYears: e.target.valueAsNumber })} />
+        <input type="number" min={0} max={70} value={Number.isFinite(draft.experienceYears) ? draft.experienceYears : ""} onChange={(e) => set({ experienceYears: e.target.valueAsNumber })} />
       </Field>
     </div>
   );

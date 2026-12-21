@@ -11,7 +11,7 @@ export function DocumentsStep({ draft, set, errors }: StepProps) {
         const file = draft.documents[t.value];
         return (
           <div key={t.value} className="stack-sm">
-            <div className={"file-drop" + (file ? " filled" : "")}>
+            <div className={"file-drop" + (file ? " filled" : "") + (err(errors, t.value) ? " invalid invalid-group" : "")}>
               <span className="choice-icon" style={{ width: 38, height: 38, borderRadius: 12, display: "grid", placeItems: "center", background: file ? "var(--lime)" : "var(--paper)" }}>
                 {file ? <FileCheck2 size={18} /> : <FileUp size={18} />}
               </span>
@@ -43,8 +43,8 @@ export function DocumentsStep({ draft, set, errors }: StepProps) {
           </div>
         );
       })}
-      <label className="check">
-        <input type="checkbox" checked={draft.fictionalConfirmed} onChange={(e) => set({ fictionalConfirmed: e.target.checked })} />
+      <label className={"check" + (err(errors, "fictional") ? " invalid-group" : "")}>
+        <input type="checkbox" aria-invalid={!!err(errors, "fictional")} checked={draft.fictionalConfirmed} onChange={(e) => set({ fictionalConfirmed: e.target.checked })} />
         <span>I confirm these are fictional demonstration documents and contain no real personal data.</span>
       </label>
       {err(errors, "fictional") && <span className="field-error">{errors.fictional}</span>}

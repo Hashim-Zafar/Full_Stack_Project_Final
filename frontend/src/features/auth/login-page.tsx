@@ -1,3 +1,4 @@
+import { PasswordInput } from "../../components/ui/password-input";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogIn } from "lucide-react";
@@ -5,7 +6,7 @@ import { api, errorText } from "../../api/client";
 import type { Session } from "../../types";
 import { ActionFeedback, Alert, Field } from "../../components/ui";
 import { homeFor } from "../../app/role-routes";
-import { emailError } from "../../validation/common";
+import { emailError, focusFirstInvalid } from "../../validation/common";
 import { useAuth } from "./auth-context";
 
 export function LoginPage() {
@@ -17,11 +18,15 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [touched, setTouched] = useState(false);
+  const emailProblem = emailError(email);
+  const passwordProblem = password ? null : "Enter your password.";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const invalid = emailError(email) || (!password ? "Enter your password." : null);
-    if (invalid) return setError(invalid);
+    setTouched(true);
+    setError("");
+    if (emailProblem || passwordProblem) return focusFirstInvalid(e.currentTarget as HTMLFormElement);
     setBusy(true);
     setError("");
     try {
@@ -45,11 +50,11 @@ export function LoginPage() {
         <h1>Sign in to Haazir</h1>
         <p className="muted">Customers, providers and platform managers all sign in here.</p>
       </div>
-      <Field label="Email">
+      <Field label="Email" error={touched ? emailProblem ?? undefined : undefined}>
         <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
       </Field>
-      <Field label="Password">
-        <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <Field label="Password" error={touched ? passwordProblem ?? undefined : undefined}>
+        <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       </Field>
       <ActionFeedback error={error} />
       <button className="btn primary lg block" disabled={busy}>
