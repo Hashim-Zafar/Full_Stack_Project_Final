@@ -29,3 +29,13 @@
 .file-drop input[type="file"] { font-size: 0.85rem; max-width: 100%; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; font-weight: 650; margin-bottom: 8px; }
+
+.password-input { position: relative; }
+.password-input > input { padding-right: 48px !important; }
+.password-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 36px; height: 36px; background: transparent; border: 0; color: var(--muted); border-radius: 8px; cursor: pointer; }
+.password-toggle:hover { color: var(--ink); background: var(--paper); }
+.password-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.field.invalid input:not([type="checkbox"]):not([type="radio"]), .field.invalid select, .field.invalid textarea, .field input[aria-invalid="true"], .field select[aria-invalid="true"], .field textarea[aria-invalid="true"] { border: 2px solid var(--danger); box-shadow: 0 0 0 2px rgba(185, 28, 28, .09); }
+.field-error { color: var(--danger); font-size: .82rem; font-weight: 600; }
+.invalid-group { border: 1px solid var(--danger); border-radius: 12px; padding: 10px; }
+.file-drop.invalid { border-color: var(--danger); }

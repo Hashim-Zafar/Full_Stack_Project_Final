@@ -2,7 +2,7 @@ import type { FamilyMember, RebookDraft } from "../customer-types";
 import type { Place, RequestType } from "../../../types";
 import { karachiIso } from "../../../utils/time";
 import { loadFilters, scheduleError } from "../discover/search-state";
-import { required } from "../../../validation/common";
+import { firstError, phoneError, pointError, required } from "../../../validation/common";
 
 export interface BookingDraft {
   forSelf: boolean;
@@ -34,7 +34,7 @@ export function initialDraft(user: { name: string; phone: string | null }, input
     familyMemberId: family?.id,
     recipientName: family?.name ?? user.name,
     recipientPhone: family ? family.phone ?? "" : user.phone ?? "",
-    place: { city: f.city, latitude: f.latitude, longitude: f.longitude, address: f.address, addressId: f.addressId },
+    place: family ? { city: family.city, latitude: family.latitude, longitude: family.longitude, address: family.address } : { city: f.city, latitude: f.latitude, longitude: f.longitude, address: f.address, addressId: f.addressId },
     saveAddress: false,
     addressLabel: "",
     description: "",
@@ -45,13 +45,22 @@ export function initialDraft(user: { name: string; phone: string | null }, input
   };
 }
 
+export function bookingErrors(d: BookingDraft) {
+  return {
+    recipientName: required(d.recipientName, "Recipient name", 2, 100),
+    recipientPhone: phoneError(d.recipientPhone),
+    address: required(d.place.address, "Service address", 5, 500),
+    point: pointError(d.place.latitude, d.place.longitude),
+    addressLabel: d.saveAddress && !d.place.addressId ? required(d.addressLabel, "Address label", 1, 60) : null,
+    description: required(d.description, "Problem description", 10, 2000),
+    schedule: scheduleError(d),
+  };
+}
+export type BookingErrors = ReturnType<typeof bookingErrors>;
 export const stepErrors = [
-  (d: BookingDraft) => required(d.recipientName, "Recipient name", 2, 100),
-  (d: BookingDraft) =>
-    required(d.place.address, "Service address", 5, 500) ||
-    (Number.isFinite(d.place.latitude) && Number.isFinite(d.place.longitude) ? null : "Pick the location on the map or enter coordinates.") ||
-    (d.saveAddress && !d.addressLabel.trim() ? "Give the saved address a label." : null),
-  (d: BookingDraft) => required(d.description, "Problem description", 10, 2000) || scheduleError(d),
+  (d: BookingDraft) => firstError(bookingErrors(d).recipientName, bookingErrors(d).recipientPhone),
+  (d: BookingDraft) => firstError(bookingErrors(d).address, bookingErrors(d).point, bookingErrors(d).addressLabel),
+  (d: BookingDraft) => firstError(bookingErrors(d).description, bookingErrors(d).schedule),
   () => null,
 ];
 

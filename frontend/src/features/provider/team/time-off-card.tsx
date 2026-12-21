@@ -15,6 +15,9 @@ export function TimeOffCard({ path, items, onChanged }: { path: string; items: T
   const [endsAt, setEndsAt] = useState("");
   const [reason, setReason] = useState("");
   const [local, setLocal] = useState("");
+  const [touched, setTouched] = useState(false);
+  const startError = !isValidLocal(startsAt) ? "Enter the start time." : null;
+  const endError = !isValidLocal(endsAt) ? "Enter the end time." : !startError && endsAt <= startsAt ? "End must be after start." : !startError && Date.parse(karachiIso(endsAt)) - Date.parse(karachiIso(startsAt)) > 90 * 86400000 ? "Time off cannot exceed 90 days." : null;
 
   const open = () => {
     const start = suggestedSlot(24).slice(0, 11) + "09:00";
@@ -22,6 +25,7 @@ export function TimeOffCard({ path, items, onChanged }: { path: string; items: T
     setEndsAt(start.slice(0, 11) + "18:00");
     setReason("");
     setLocal("");
+    setTouched(false);
     action.clear();
     setAdding(true);
   };
@@ -63,19 +67,20 @@ export function TimeOffCard({ path, items, onChanged }: { path: string; items: T
         <Modal title="Add time off" description="Pakistan time. Up to 90 days per block." onClose={() => setAdding(false)}>
           <form
             className="stack"
+            noValidate
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!isValidLocal(startsAt) || !isValidLocal(endsAt)) return setLocal("Enter both start and end.");
-              if (endsAt <= startsAt) return setLocal("Time off must end after it starts.");
+              setTouched(true);
+              if (startError || endError) return setLocal("Please fix the highlighted fields.");
               setLocal("");
               if (await action.run(`${path}/time-off`, "POST", { startsAt: karachiIso(startsAt), endsAt: karachiIso(endsAt), reason: reason.trim() || undefined }, "Time off added.")) setAdding(false);
             }}
           >
             <div className="form-grid">
-              <Field label="Starts">
+              <Field label="Starts" error={touched ? startError ?? undefined : undefined}>
                 <input type="datetime-local" min={toLocalInput(new Date())} value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
               </Field>
-              <Field label="Ends">
+              <Field label="Ends" error={touched ? endError ?? undefined : undefined}>
                 <input type="datetime-local" min={startsAt} value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
               </Field>
             </div>

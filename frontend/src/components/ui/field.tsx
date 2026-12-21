@@ -5,7 +5,8 @@ import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode 
  * hint/error by aria-describedby, so the accessible name is just the label.
  */
 export function Field({ label, hint, error, children, className = "" }: { label: ReactNode; hint?: ReactNode; error?: string; children: ReactNode; className?: string }) {
-  const id = useId();
+  const generatedId = useId();
+  const id = isValidElement(children) ? (children.props as { id?: string }).id ?? generatedId : generatedId;
   const noteId = id + "-note";
   const note = error ? <span id={noteId} className="field-error">{error}</span> : hint ? <span id={noteId} className="hint">{hint}</span> : null;
   // Native controls get the id; composite children (e.g. MoneyInput) receive it as a prop.

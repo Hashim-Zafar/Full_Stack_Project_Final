@@ -15,6 +15,7 @@ export function DisputesPage() {
   const [deciding, setDeciding] = useState<Dispute | null>(null);
   const [outcome, setOutcome] = useState<"RESOLVED" | "REJECTED">("RESOLVED");
   const [resolution, setResolution] = useState("");
+  const [touched, setTouched] = useState(false);
 
   return (
     <div className="stack-lg">
@@ -53,7 +54,7 @@ export function DisputesPage() {
               )}
               {d.status === "OPEN" && (
                 <div className="row end">
-                  <button className="btn primary sm" onClick={() => (action.clear(), setOutcome("RESOLVED"), setResolution(""), setDeciding(d))}>
+                  <button className="btn primary sm" onClick={() => (action.clear(), setOutcome("RESOLVED"), setTouched(false), setResolution(""), setDeciding(d))}>
                     <Gavel size={14} /> Record decision
                   </button>
                 </div>
@@ -67,8 +68,11 @@ export function DisputesPage() {
         <Modal title="Record a decision" description="Both parties can see the decision on the booking." onClose={() => setDeciding(null)}>
           <form
             className="stack"
+            noValidate
             onSubmit={async (e) => {
               e.preventDefault();
+              setTouched(true);
+              if (resolution.trim().length < 5) return;
               if (await action.run(`/admin/disputes/${deciding.id}`, "PATCH", { status: outcome, resolution: resolution.trim() })) {
                 toast("Decision recorded.");
                 setDeciding(null);
@@ -84,7 +88,7 @@ export function DisputesPage() {
                 { value: "REJECTED", label: "Reject dispute" },
               ]}
             />
-            <Field label="Decision" hint="At least 5 characters. Explain what was decided.">
+            <Field label="Decision" error={touched && resolution.trim().length < 5 ? "Enter at least 5 characters." : undefined} hint="At least 5 characters. Explain what was decided.">
               <textarea required minLength={5} maxLength={2000} value={resolution} onChange={(e) => setResolution(e.target.value)} />
             </Field>
             <ActionFeedback error={action.error} />
@@ -92,7 +96,7 @@ export function DisputesPage() {
               <button type="button" className="btn ghost" onClick={() => setDeciding(null)}>
                 Cancel
               </button>
-              <button className="btn primary" disabled={action.busy || resolution.trim().length < 5}>
+              <button className="btn primary" disabled={action.busy}>
                 {action.busy ? "Saving…" : "Save decision"}
               </button>
             </div>

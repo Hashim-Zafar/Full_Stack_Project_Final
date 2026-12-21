@@ -13,6 +13,7 @@ import {
   servicesErrors,
   type StepErrors,
 } from "../../validation/application";
+import { focusFirstInvalid } from "../../validation/common";
 import { emptyDraft, toFormData, type ApplicationDraft } from "./application-draft";
 import { AccountStep } from "./steps/account-step";
 import { BusinessStep } from "./steps/business-step";
@@ -57,7 +58,7 @@ export function ApplyPage() {
 
   async function next() {
     setTouched((t) => ({ ...t, [step]: true }));
-    if (hasErrors(errors)) return;
+    if (hasErrors(errors)) return focusFirstInvalid();
     if (step < STEPS.length - 1) return goTo(step + 1);
     const bad = firstInvalid(STEPS.length - 1);
     if (bad >= 0) {

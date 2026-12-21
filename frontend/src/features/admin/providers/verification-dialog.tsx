@@ -12,12 +12,17 @@ const OPTIONS: { value: Verification; label: string; hint: string }[] = [
 export function VerificationDialog({ provider, busy, error, onSave, onClose }: { provider: ProviderProfile; busy: boolean; error: string; onSave: (status: Verification, note: string) => Promise<boolean>; onClose: () => void }) {
   const [status, setStatus] = useState<Verification>(provider.verificationStatus);
   const [note, setNote] = useState(provider.verificationNote ?? "");
+  const [touched, setTouched] = useState(false);
+  const reasonRequired = status === "REJECTED" || status === "SUSPENDED";
+  const noteError = reasonRequired && !note.trim() ? "Enter a reason for rejection or suspension." : undefined;
   return (
     <Modal title="Change verification status" description={provider.businessName ?? provider.user?.name} onClose={onClose}>
       <form
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault();
+          setTouched(true);
+          if (noteError) return;
           if (await onSave(status, note.trim())) onClose();
         }}
       >
@@ -32,7 +37,7 @@ export function VerificationDialog({ provider, busy, error, onSave, onClose }: {
             </label>
           ))}
         </div>
-        <Field label="Note to the provider (optional)">
+        <Field label={reasonRequired ? "Reason (required)" : "Note to the provider (optional)"} error={touched ? noteError : undefined}>
           <textarea maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         <ActionFeedback error={error} />

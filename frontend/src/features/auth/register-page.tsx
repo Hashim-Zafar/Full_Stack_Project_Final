@@ -1,10 +1,11 @@
+import { PasswordInput } from "../../components/ui/password-input";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserPlus } from "lucide-react";
 import { api, errorText } from "../../api/client";
 import type { Session } from "../../types";
 import { ActionFeedback, Field } from "../../components/ui";
-import { emailError, firstError, passwordError, required } from "../../validation/common";
+import { confirmPasswordError, emailError, firstError, focusFirstInvalid, passwordError, phoneError, required } from "../../validation/common";
 import { useAuth } from "./auth-context";
 
 /** Customer-only sign-up. Providers use the application wizard instead. */
@@ -21,13 +22,15 @@ export function RegisterPage() {
     name: required(form.name, "Name", 2, 100),
     email: emailError(form.email),
     password: passwordError(form.password),
-    confirm: form.confirm !== form.password ? "Passwords do not match." : null,
+    phone: phoneError(form.phone),
+    confirm: confirmPasswordError(form.confirm, form.password),
   };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(true);
-    if (firstError(...Object.values(errors))) return;
+    setError("");
+    if (firstError(...Object.values(errors))) return focusFirstInvalid(e.currentTarget as HTMLFormElement);
     setBusy(true);
     setError("");
     try {
@@ -62,14 +65,14 @@ export function RegisterPage() {
         <Field label="Email" error={show("email")}>
           <input type="email" autoComplete="email" value={form.email} onChange={set("email")} />
         </Field>
-        <Field label="Phone (optional)">
+        <Field label="Phone (optional)" error={show("phone")}>
           <input type="tel" autoComplete="tel" maxLength={30} value={form.phone} onChange={set("phone")} placeholder="0300-0000000" />
         </Field>
         <Field label="Password" error={show("password")} hint="8–72 characters">
-          <input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} />
+          <PasswordInput autoComplete="new-password" value={form.password} onChange={set("password")} />
         </Field>
         <Field label="Confirm password" error={show("confirm")}>
-          <input type="password" autoComplete="new-password" value={form.confirm} onChange={set("confirm")} />
+          <PasswordInput autoComplete="new-password" value={form.confirm} onChange={set("confirm")} />
         </Field>
       </div>
       <ActionFeedback error={error} />

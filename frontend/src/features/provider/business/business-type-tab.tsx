@@ -14,8 +14,10 @@ export function BusinessTypeTab() {
   const [address, setAddress] = useState(profile.businessAddress ?? "");
   const [local, setLocal] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [touched, setTouched] = useState(false);
   const body = { businessType: "TEAM", businessName: name.trim(), businessAddress: address.trim() || undefined };
   const check = () => {
+    setTouched(true);
     const problem = required(name, "Business name", 2, 120);
     setLocal(problem ?? "");
     return !problem;
@@ -34,7 +36,7 @@ export function BusinessTypeTab() {
           }}
         >
           <div className="form-grid">
-            <Field label="Business name">
+            <Field label="Business name" error={touched ? required(name, "Business name", 2, 120) ?? undefined : undefined}>
               <input maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label="Business address">
@@ -62,7 +64,7 @@ export function BusinessTypeTab() {
         </ul>
         <Alert kind="warn">This is one-way. Finish or decline all open requests and active jobs first. You’ll go offline until an employee is on call.</Alert>
         <div className="form-grid">
-          <Field label="Business name">
+          <Field label="Business name" error={touched ? required(name, "Business name", 2, 120) ?? undefined : undefined}>
             <input maxLength={120} value={name} placeholder="e.g. Twin Cities Repairs" onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label="Business address (optional)">
